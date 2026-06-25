@@ -1,0 +1,275 @@
+# ============================================================================
+# HealthTrack - .gitignore
+# Projeto: Django + FastAPI + Celery + Redis + PostgreSQL
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# Python geral
+# ----------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.dylib
+*.dll
+*.exe
+*.spec
+*.egg-info/
+*.egg
+dist/
+build/
+develop-eggs/
+downloads/
+eggs/
+parts/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.manifest
+*.log
+*.pid
+
+# ----------------------------------------------------------------------------
+# Ambientes virtuais
+# ----------------------------------------------------------------------------
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.python-version
+
+# ----------------------------------------------------------------------------
+# Variáveis de ambiente e credenciais (IMPORTANTE!)
+# ----------------------------------------------------------------------------
+.env
+.env.local
+.env.dev
+.env.prod
+.env.staging
+.env.example   # Excluir este se você tem um .env.example para referência
+*.secret
+secrets/
+credentials.json
+client_secret*.json
+service_account*.json
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+*.keystore
+
+# ----------------------------------------------------------------------------
+# IDEs e editores
+# ----------------------------------------------------------------------------
+.vscode/
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+*.bak
+*.tmp
+
+# ----------------------------------------------------------------------------
+# Django específico
+# ----------------------------------------------------------------------------
+# Banco de dados local (SQLite)
+db.sqlite3
+*.sqlite3
+
+# Arquivos estáticos coletados
+staticfiles/
+media/
+static/
+*.pyc
+migrations/*.pyc
+migrations/*.py.bak
+
+# Arquivos de configuração local
+local_settings.py
+settings_local.py
+*.local.py
+
+# ----------------------------------------------------------------------------
+# FastAPI específico
+# ----------------------------------------------------------------------------
+# Arquivos de cache do uvicorn
+*.uvicorn.pid
+
+# ----------------------------------------------------------------------------
+# Docker (arquivos gerados)
+# ----------------------------------------------------------------------------
+docker-compose.override.yml
+.dockerignore
+*.dockerignore
+Dockerfile.bak
+docker-compose.*.yml.bak
+
+# ----------------------------------------------------------------------------
+# Logs
+# ----------------------------------------------------------------------------
+logs/
+*.log
+log/
+*.log.*
+
+# ----------------------------------------------------------------------------
+# Testes e cobertura
+# ----------------------------------------------------------------------------
+.coverage
+coverage/
+htmlcov/
+.tox/
+.pytest_cache/
+*.cover
+*.coverage.*
+.pytest_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+
+# ----------------------------------------------------------------------------
+# Arquivos de dados e uploads (local)
+# ----------------------------------------------------------------------------
+# Pastas de upload local (se não usar S3)
+uploads/
+docs/
+tmp/
+temp/
+
+# ----------------------------------------------------------------------------
+# Celery
+# ----------------------------------------------------------------------------
+celerybeat-schedule
+celerybeat.pid
+*.celery.pid
+
+# ----------------------------------------------------------------------------
+# Jupyter Notebooks (caso use)
+# ----------------------------------------------------------------------------
+*.ipynb_checkpoints/
+.ipynb_checkpoints/
+*.ipynb
+
+# ----------------------------------------------------------------------------
+# Pacotes e gerenciadores
+# ----------------------------------------------------------------------------
+.pdm.toml
+.pdm/
+poetry.lock
+pyproject.toml.bak
+requirements.txt.bak
+Pipfile.lock
+.Pipfile.lock
+pip-log.txt
+
+# ----------------------------------------------------------------------------
+# Ferramentas de lint/format
+# ----------------------------------------------------------------------------
+.flake8
+.mypy_cache
+.ruff_cache
+.pyrightconfig.json
+.pylintrc
+
+# ----------------------------------------------------------------------------
+# Arquivos compactados
+# ----------------------------------------------------------------------------
+*.zip
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+*.bz2
+
+# ----------------------------------------------------------------------------
+# Arquivos específicos do sistema operacional
+# ----------------------------------------------------------------------------
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+# Thumbnails
+._*
+# Files that might appear on external disk
+.Spotlight-V100
+.Trashes
+# Directories potentially created on remote AFP share
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# Windows
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+
+# ----------------------------------------------------------------------------
+# Backup de arquivos importantes (precaução)
+# ----------------------------------------------------------------------------
+*.bak
+*.old
+*.orig
+*.rej
+
+# ----------------------------------------------------------------------------
+# Arquivos de dump de banco de dados (evite commitar)
+# ----------------------------------------------------------------------------
+*.dump
+*.pgdump
+*.sql.gz
+*.sql
+
+# ----------------------------------------------------------------------------
+# Arquivos de chave SSH (caso estejam na raiz)
+# ----------------------------------------------------------------------------
+*.pem
+*.ppk
+*.pub
+*.priv
+
+# ----------------------------------------------------------------------------
+# Ferramentas de CI/CD (excluir arquivos locais)
+# ----------------------------------------------------------------------------
+.github/workflows/*.local.yml
+.gitlab-ci.local.yml
+.azure-pipelines.local.yml
+
+# ----------------------------------------------------------------------------
+# Arquivos de dependências do frontend (se estiver no backend)
+# ----------------------------------------------------------------------------
+node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+.eslintcache
+
+# ----------------------------------------------------------------------------
+# Arquivos do Terraform (se usar)
+# ----------------------------------------------------------------------------
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# ----------------------------------------------------------------------------
+# Arquivos de logs de depuração do banco e serviços
+# ----------------------------------------------------------------------------
+postgresql.log
+redis.log
+celery_*.log
