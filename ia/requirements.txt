@@ -1,0 +1,12 @@
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.6  # para upload de arquivos
+python-dotenv==1.0.0
+asyncpg==0.29.0
+sqlalchemy==2.0.23  # ou usar psycopg2 com async? Melhor SQLAlchemy assíncrono
+redis==5.0.0
+aioredis==2.0.1
+google-cloud-vision==3.4.0  # ou tesseract
+Pillow==10.1.0
+pydantic==2.5.0
+pydantic-settings==2.0.3
