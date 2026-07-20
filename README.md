@@ -43,8 +43,14 @@ Abra uma nova aba no seu terminal e execute:
 docker-compose exec core bash
 ```
 
+em seguida 
+
+```Bash
+python manage.py migrate
+```
+
 Pronto! Você estará dentro do ambiente isolado do container e poderá rodar comandos do ecossistema Django normalmente:
 
 ```Bash
-python manage.py startapp nome_do_app
+python manage.py test apps.records
 ```
