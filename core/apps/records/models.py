@@ -80,19 +80,30 @@ class ProcessedStatus(models.TextChoices):
 
 class MedicalDocument(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    profile = models.ForeignKey(Profile, on_delete=models.CASCADE, db_column='profile_id', related_name='medical_documents')
+    profile = models.ForeignKey('Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='medical_documents')
     uploaded_by_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, db_column='uploaded_by_user_id', related_name='uploaded_documents')
+    
     document_type = models.CharField(max_length=50, choices=DocumentTypes.choices)
     title = models.CharField(max_length=255)
-    storage_url = models.CharField(max_length=1024)
-    content_hash = models.BinaryField(unique=True) # BYTEA em SQL vira BinaryField no Django
+    
+    # Campo oficial integrado ao MinIO/S3
+    file = models.FileField(upload_to='medical_docs/%Y/%m/', null=True, blank=True)  # Armazena o caminho do arquivo no MinIO/S3
+    
+    content_hash = models.BinaryField(unique=True) # BYTEA no Postgres
     document_date = models.DateField(null=True, blank=True)
     issuing_doctor_name = models.CharField(max_length=255, null=True, blank=True)
     issuing_institution = models.CharField(max_length=255, null=True, blank=True)
     is_processed_by_ai = models.BooleanField(default=False)
     processed_status = models.CharField(max_length=50, choices=ProcessedStatus.choices, default=ProcessedStatus.PENDING)
     uploaded_at = models.DateTimeField(auto_now_add=True)
-    deleted_at = models.DateTimeField(null=True, blank=True) # Para Soft Delete
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def storage_url(self):
+        """Retorna a URL temporária assinada gerada pelo MinIO/S3"""
+        if self.file:
+            return self.file.url
+        return None
 
     class Meta:
         db_table = 'medical_documents'

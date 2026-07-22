@@ -8,14 +8,12 @@ redis==5.0.0
 celery==5.3.4
 django-celery-beat==2.5.0
 python-dotenv==1.0.0
-boto3==1.34.11  # para S3
-Pillow==10.1.0  # para compressão de imagens
-drf-spectacular==0.27.1  # para documentação OpenAPI
-django-rest-framework
+boto3==1.34.81
+Pillow==10.1.0
+drf-spectacular==0.27.1
 dj-rest-auth[with-social]
 django-allauth
 django-storages==1.14.3
-boto3==1.34.81
 google-cloud-vision==3.4.0
 google-api-core==2.11.1
 grpcio==1.59.3
