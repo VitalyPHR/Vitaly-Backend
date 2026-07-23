@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     # Aplicações dj-rest-auth
     'dj_rest_auth',
     'dj_rest_auth.registration',
+    'storages',
     
     'drf_spectacular',  # para documentação OpenAPI
     'apps.users',  # app de usuários
@@ -70,6 +71,29 @@ INSTALLED_APPS = [
 ]
 
 SITE_ID = 1
+
+AWS_ACCESS_KEY_ID = os.getenv('MINIO_ACCESS_KEY', 'minioadmin')
+AWS_SECRET_ACCESS_KEY = os.getenv('MINIO_SECRET_KEY', 'minioadmin')
+AWS_STORAGE_BUCKET_NAME = os.getenv('MINIO_BUCKET_NAME', 'healthtrack-docs')
+AWS_S3_ENDPOINT_URL = os.getenv('MINIO_ENDPOINT', 'http://minio:9000')
+AWS_S3_REGION_NAME = os.getenv('AWS_REGION', 'us-east-1')
+
+
+AWS_DEFAULT_ACL = None               # Privado (herda a regra do bucket)
+AWS_QUERYSTRING_AUTH = True          # Gera URLs assinadas temporárias
+AWS_QUERYSTRING_EXPIRE = 3600        # URL expira em 1 hora (3600s)
+AWS_S3_FILE_OVERWRITE = False        # Impede sobrescrever arquivos com o mesmo nome
+
+
+STORAGES = {
+    "default": {
+        "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
+
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
