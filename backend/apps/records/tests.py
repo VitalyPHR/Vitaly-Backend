@@ -2,12 +2,13 @@ import datetime
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
-from apps.records.models import (
-    Profile, ProfileTypes, GenderBiologic, ViewModePreferences,
-    CaregiverLink, CaregiverPermissionLevel, StatusCaregiver,
-    MedicalDocument, DocumentTypes, ProcessedStatus,
-    LabResult, VaccinationRecord, Allergy, AllergySeverity
-)
+
+from .models.profile import Profile, ProfileTypes, GenderBiologic, ViewModePreferences
+from .models.caregiver import CaregiverLink, CaregiverPermissionLevel, StatusCaregiver
+from .models.medical_document import MedicalDocument, DocumentTypes, ProcessedStatus
+from .models.lab_result import LabResult
+from .models.vaccination import VaccinationRecord
+from .models.allergy import Allergy, AllergySeverity
 
 # Captura o modelo de usuário customizado definido no settings.AUTH_USER_MODEL
 User = get_user_model()
