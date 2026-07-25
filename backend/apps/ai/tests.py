@@ -29,7 +29,7 @@ class IaModelsTestCase(TestCase):
             uploaded_by_user=self.user,
             document_type=DocumentTypes.EXAME_LABORATORIAL,
             title="Hemograma Completo",
-            storage_url="https://storage.googleapis.com/vitaly/exame.pdf",
+            file="https://storage.googleapis.com/vitaly/exame.pdf",
             content_hash=b"hash_de_exemplo_ia_123" # Campo binário exige bytes
         )
 
