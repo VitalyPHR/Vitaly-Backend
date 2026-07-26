@@ -18,8 +18,16 @@ Repositório Oficial do Backend do Projeto Vitaly
 
 Certifique-se de estar na pasta raiz do projeto (`./vitaly-backend`) e execute o comando abaixo no terminal:
 
+--build recria as imagens
+
 ```bash
 docker-compose up --build
+```
+
+sem --build ele utiliza as imagens salvas no computador
+
+```bash
+docker-compose up
 ```
 
 Outros comandos úteis:
@@ -29,18 +37,24 @@ Para parar a aplicação e desconstruir os containers, use:
 docker-compose down
 ```
 
+para parar a aplicação, desconstruir os containers e remover os volumes (dados armazenados no backend)
+
+```Bash
+docker-compose down -v
+```
+
 Como Rodar Comandos Django Dentro dos Containers?
 
 Você não precisa caçar o ID do container para entrar nele. Como estamos usando o Docker Compose, você pode acessar o terminal de qualquer serviço diretamente pelo nome dele.
 
-Por exemplo, para acessar o container do core e criar um novo app Django dentro de /core/apps/:
+Por exemplo, para acessar o container do backend e criar um novo app Django dentro de /backend/apps/:
 
 Garanta que a aplicação esteja rodando (docker-compose up).
 
 Abra uma nova aba no seu terminal e execute:
 
 ```Bash
-docker-compose exec core bash
+docker-compose exec backend bash
 ```
 
 em seguida 
@@ -77,8 +91,8 @@ Quando o Django salva um arquivo, ele gera uma URL temporária apontando para a 
 > **⚡ ALTERNATIVA RÁPIDA (Sem alterar configurações do sistema):**
 > Você pode apenas **alterar a palavra `minio` para `localhost`** na URL do navegador:
 > 
-> * ❌ **Link gerado:** `http://minio:9000/healthtrack-docs/exemplo.pdf`
-> * ✅ **Link para abrir:** `http://localhost:9000/healthtrack-docs/exemplo.pdf`
+> * ❌ **Link gerado:** `http://minio:9000/vitaly-docs/exemplo.pdf`
+> * ✅ **Link para abrir:** `http://localhost:9000/vitaly-docs/exemplo.pdf`
 
 ---
 

@@ -29,14 +29,14 @@ services:
       timeout: 5s
       retries: 5
 
-  core:
+  backend:
     build:
-      context: ./core
+      context: ./backend
       dockerfile: Dockerfile
-    container_name: vitaly-core
+    container_name: vitaly-backend
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
-      - ./core:/app
+      - ./backend:/app
       - ./shared:/shared
     ports:
       - "8000:8000"
@@ -69,12 +69,12 @@ services:
 
   celery_worker:
     build:
-      context: ./core
+      context: ./backend
       dockerfile: Dockerfile
     container_name: vitaly-celery
     command: celery -A core worker --loglevel=info
     volumes:
-      - ./core:/app
+      - ./backend:/app
       - ./shared:/shared
     env_file:
       - .env
@@ -83,17 +83,17 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      core:
+      backend:
         condition: service_started
 
   celery_beat:
     build:
-      context: ./core
+      context: ./backend
       dockerfile: Dockerfile
     container_name: vitaly-celery-beat
     command: celery -A core beat --loglevel=info
     volumes:
-      - ./core:/app
+      - ./backend:/app
       - ./shared:/shared
     env_file:
       - .env
@@ -102,7 +102,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      core:
+      backend:
         condition: service_started 
 
   minio:
