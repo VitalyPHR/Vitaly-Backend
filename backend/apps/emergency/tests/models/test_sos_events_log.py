@@ -2,7 +2,7 @@ from ..base import BaseEmergencyTestCase
 from apps.emergency.models import (
     SosEventsLog, TriggerSource, StatusSosEvents,)
 from decimal import Decimal
-from users.models import User
+from apps.users.models import User
 from django.utils import timezone
 
 
