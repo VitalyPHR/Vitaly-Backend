@@ -2,4 +2,28 @@ name: CI - Backend & IA
 
 on:
   push:
-    
+    branches: [main, develop]
+  pull_request:
+    branches: [main,devolop]
+
+jobs:
+  backend-lint-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+
+      postgres:
+        image: postgres:15-alpine
+        env:
+          postgres_user: vitaly
+          postgres: vitaly
+          postgres_db: vitaly
+        ports:
+          - 5432:5432
+        
+        options: >-
+
+      
+    redis:
+      
+
