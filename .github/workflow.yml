@@ -1,0 +1,5 @@
+name: CI - Backend & IA
+
+on:
+  push:
+    
