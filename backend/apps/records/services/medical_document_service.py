@@ -20,7 +20,7 @@ def upload_medical_document(
 ) -> MedicalDocument:
     """
     Processa o arquivo recebido (compressão e hash SHA-256) 
-    e salva o documento médico integrado ao MinIO/S3.
+    e salva o documento médico integrado ao MinIO/S3.   
     """
     if not raw_file:
         raise ValidationError("Nenhum arquivo foi fornecido.")
