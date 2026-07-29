@@ -1,6 +1,37 @@
 version: '3.8'
 
 services:
+  # ---------------------------------------------------------------------------
+  # API GATEWAY & REVERSE PROXY
+  # ---------------------------------------------------------------------------
+  traefik:
+      image: traefik:v2.10
+      container_name: vitaly-traefik
+      command:
+        - "--api.insecure=true"
+        - "--providers.docker=true"
+        - "--providers.docker.exposedbydefault=false"
+        - "--entrypoints.web.address=:80"
+        # --- ADICIONE ESTAS DUAS LINHAS PARA REDIRECIONAR HTTP PARA HTTPS ---
+        - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
+        - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
+        # --------------------------------------------------------------------
+        - "--entrypoints.websecure.address=:443"
+        - "--providers.file.filename=/etc/traefik/traefik_dynamic.yml"
+      ports:
+        - "80:80"
+        - "443:443"
+        - "8080:8080"
+      volumes:
+        - "/var/run/docker.sock:/var/run/docker.sock:ro"
+        - "./traefik:/etc/traefik:ro"
+      depends_on:
+        - backend
+        - ia
+
+  # ---------------------------------------------------------------------------
+  # BANCO DE DADOS & CACHE
+  # ---------------------------------------------------------------------------
   db:
     image: postgres:15-alpine
     container_name: vitaly-db
@@ -29,25 +60,38 @@ services:
       timeout: 5s
       retries: 5
 
+  # ---------------------------------------------------------------------------
+  # CORE SERVICE (DJANGO)
+  # ---------------------------------------------------------------------------
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: vitaly-backend
-    command: python manage.py runserver 0.0.0.0:8000
-    volumes:
-      - ./backend:/app
-      - ./shared:/shared
-    ports:
-      - "8000:8000"
-    env_file:
-      - .env
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      build:
+        context: ./backend
+        dockerfile: Dockerfile
+      container_name: vitaly-backend
+      command: python manage.py runserver 0.0.0.0:8000
+      volumes:
+        - ./backend:/app
+        - ./shared:/shared
+      ports:
+        - "8000:8000"
+      env_file:
+        - .env
+      depends_on:
+        db:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.backend.rule=PathPrefix(`/`)"
+        - "traefik.http.routers.backend.entrypoints=websecure"  # Rota HTTPS
+        - "traefik.http.routers.backend.tls=true"               # Habilita TLS
+        - "traefik.http.routers.backend.priority=1"
+        - "traefik.http.services.backend.loadbalancer.server.port=8000"
 
+  # ---------------------------------------------------------------------------
+  # AI SERVICE (FASTAPI)
+  # ---------------------------------------------------------------------------
   ia:
     build:
       context: ./ia
@@ -66,7 +110,17 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.ia.rule=PathPrefix(`/api/v1/ai`)"
+      - "traefik.http.routers.ia.entrypoints=websecure"     # Rota HTTPS
+      - "traefik.http.routers.ia.tls=true"                  # Habilita TLS
+      - "traefik.http.routers.ia.priority=10"
+      - "traefik.http.services.ia.loadbalancer.server.port=8001"
 
+  # ---------------------------------------------------------------------------
+  # BACKGROUND WORKERS
+  # ---------------------------------------------------------------------------
   celery_worker:
     build:
       context: ./backend
@@ -105,6 +159,9 @@ services:
       backend:
         condition: service_started 
 
+  # ---------------------------------------------------------------------------
+  # STORAGE (MINIO)
+  # ---------------------------------------------------------------------------
   minio:
     image: minio/minio:latest
     container_name: vitaly-minio
