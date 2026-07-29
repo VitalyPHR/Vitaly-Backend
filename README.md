@@ -6,13 +6,13 @@ Repositório Oficial dos Serviços de Backend (Django) e Inteligência Artificia
 
 ## 🏛️ Arquitetura de Serviços & Rotas
 
-A aplicação utiliza o **Traefik** como API Gateway e Reverse Proxy na porta **80**. Você não precisa acessar as portas internas dos microsserviços diretamente.
+A aplicação utiliza o **Traefik** como API Gateway e Reverse Proxy nas portas **80 (HTTP)** e **443 (HTTPS)** com suporte a SSL local. O tráfego HTTP é redirecionado automaticamente para HTTPS.
 
 | Serviço | Endereço Interno | Rota Pública (Traefik Gateway) | Descrição |
 | :--- | :--- | :--- | :--- |
-| **API Gateway** | `traefik:80` | `http://localhost` | Ponto de entrada único da aplicação |
-| **Core Service** | `backend:8000` | `http://localhost/` | API Principal em Django (Autenticação, Prontuário, Exames) |
-| **AI Service** | `ia:8001` | `http://localhost/api/v1/ai/` | Microsserviço de IA em FastAPI (OCR e Chatbot) |
+| **API Gateway** | `traefik:80 / 443` | `https://localhost` | Ponto de entrada único e seguro da aplicação |
+| **Core Service** | `backend:8000` | `https://localhost/` | API Principal em Django (Autenticação, Prontuário, Exames) |
+| **AI Service** | `ia:8001` | `https://localhost/api/v1/ai/` | Microsserviço de IA em FastAPI (OCR e Chatbot) |
 | **Traefik Dashboard** | `traefik:8080` | `http://localhost:8080` | Painel visual de rotas e conexões do Gateway |
 | **MinIO Console** | `minio:9001` | `http://localhost:9001` | Console Web do Storage S3 local |
 
@@ -21,7 +21,12 @@ A aplicação utiliza o **Traefik** como API Gateway e Reverse Proxy na porta **
 ## 🚀 Como Rodar a Aplicação
 
 ### 📋 Requisitos Prévios
-* **Docker** e **Docker Compose** instalados na sua máquina.
+* **Docker** e **Docker Compose** instalados na máquina.
+* **`mkcert`** para geração de certificados SSL válidos no ambiente local:
+  * **Linux (Ubuntu/Debian):** `sudo apt install mkcert libnss3-tools`
+  * **macOS:** `brew install mkcert`
+  * **Windows:** `choco install mkcert` ou `scoop install mkcert`
+* **`make`** (opcional, mas recomendado para executar comandos simplificados).
 
 ---
 
@@ -34,22 +39,63 @@ cp .env.example .env
 ```
 
 > [!WARNING]
-> O arquivo `.env` original jamais deve ir para um commit! O nosso arquivo `.gitignore` já está configurado para protegê-lo, mas fique atento para não forçar o envio de credenciais.
+> O arquivo `.env` original jamais deve ir para um commit! O arquivo `.gitignore` já está configurado para protegê-lo.
 
 ---
 
-### 2️⃣ Subindo os Containers
+### 2️⃣ Gerar Certificados SSL Locais (HTTPS)
+
+Como os arquivos de certificado (`local.crt` e `local.key`) contêm chaves de criptografia e estão ignorados no `.gitignore`, **cada desenvolvedor deve gerar seus próprios certificados locais** antes de subir a aplicação pela primeira vez.
+
+#### Opção A: Usando o Makefile (Recomendado)
+
+```bash
+make certs
+
+```
+
+#### Opção B: Manualmente via Terminal
+
+**Linux / macOS / Git Bash:**
+
+```bash
+mkdir -p traefik/certs
+mkcert -install
+mkcert -cert-file traefik/certs/local.crt -key-file traefik/certs/local.key "localhost" "127.0.0.1"
+
+```
+
+**Windows (PowerShell):**
+
+```powershell
+New-Item -ItemType Directory -Force -Path traefik/certs
+mkcert -install
+mkcert -cert-file traefik/certs/local.crt -key-file traefik/certs/local.key "localhost" "127.0.0.1"
+
+```
+
+---
+
+### 3️⃣ Subindo os Containers
 
 Para construir as imagens e iniciar todos os serviços em segundo plano:
 
 ```bash
+# Com Makefile
+make build
+
+# Ou com Docker Compose
 docker compose up -d --build
 
 ```
 
-Para parar a aplicação e desconstruir os containers (mantendo os dados do banco e uploads):
+Para parar a aplicação (mantendo os dados do banco e uploads):
 
 ```bash
+# Com Makefile
+make down
+
+# Ou com Docker Compose
 docker compose down
 
 ```
@@ -57,52 +103,49 @@ docker compose down
 Para resetar o ambiente completo (deleta banco de dados, dados do Redis e arquivos do MinIO):
 
 ```bash
+# Com Makefile
+make down-v
+
+# Ou com Docker Compose
 docker compose down -v
 
 ```
 
 ---
 
-### 3️⃣ Primeira Execução: Migrações e Superusuário
+### 4️⃣ Primeira Execução: Migrações e Superusuário
 
 Ao subir a aplicação pela primeira vez ou após alterações de banco de dados, execute as migrações no serviço do Django e crie seu usuário de administração:
 
 ```bash
-# Executa as migrações do banco de dados PostgreSQL
-docker compose exec backend python manage.py migrate
+# Com Makefile
+make migrate
+make superuser
 
-# Cria o usuário administrador para o Django Admin
+# Ou diretamente via Docker
+docker compose exec backend python manage.py migrate
 docker compose exec backend python manage.py createsuperuser
 
 ```
 
 ---
 
-## 💻 Comandos Úteis no Desenvolvimento
+## 🛠️ Atalhos do Makefile
 
-Como estamos utilizando o Docker Compose, você pode rodar comandos do ecossistema Django ou FastAPI diretamente pelo terminal sem precisar entrar no container:
+Disponibilizamos um `Makefile` na raiz do repositório para facilitar o dia a dia do desenvolvimento:
 
-### 🐍 Django (Core Service)
-
-```bash
-# Rodar a suíte completa de testes automatizados
-docker compose exec backend python manage.py test
-
-# Rodar testes de um aplicativo específico (ex: apps.records)
-docker compose exec backend python manage.py test apps.records
-
-# Criar novas migrações após alterar um Model
-docker compose exec backend python manage.py makemigrations
-
-```
-
-### ⚡ FastAPI (AI Service)
-
-```bash
-# Rodar suíte de testes do FastAPI (pytest)
-docker compose exec ia pytest
-
-```
+| Comando | Descrição |
+| --- | --- |
+| `make certs` | Instala a CA e gera os certificados SSL dentro de `traefik/certs/` |
+| `make up` | Sobe todos os containers da aplicação em segundo plano |
+| `make build` | Reconstrói e sobe os containers com a flag `--build` |
+| `make down` | Para e remove os containers sem deletar dados persistentes |
+| `make down-v` | Para os containers e deleta todos os volumes (reseta o banco local) |
+| `make logs` | Exibe os logs unificados de todos os containers em tempo real |
+| `make migrate` | Executa as migrações do PostgreSQL no backend (Django) |
+| `make superuser` | Abre a CLI para criação de um usuário administrador |
+| `make test-backend` | Executa a suíte de testes unitários do Django |
+| `make test-ia` | Executa a suíte de testes unitários do FastAPI (`pytest`) |
 
 ---
 
@@ -144,5 +187,4 @@ Quando o Django salva um arquivo, ele gera uma URL temporária apontando para a 
 > **No Linux / macOS:**
 > 1. Abra o terminal e rode: `sudo nano /etc/hosts`
 > 2. Adicione a linha no final: `127.0.0.1 minio`
-> 
 > 
