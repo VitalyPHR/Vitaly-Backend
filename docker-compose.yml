@@ -1,6 +1,29 @@
 version: '3.8'
 
 services:
+  # ---------------------------------------------------------------------------
+  # API GATEWAY & REVERSE PROXY
+  # ---------------------------------------------------------------------------
+  traefik:
+    image: traefik:v2.10
+    container_name: vitaly-traefik
+    command:
+      - "--api.insecure=true"                  # Ativa a dashboard web do Traefik
+      - "--providers.docker=true"              # Habilita o provedor Docker
+      - "--providers.docker.exposedbydefault=false" # Apenas containers com label traefik.enable=true serão expostos
+      - "--entrypoints.web.address=:80"        # Ponto de entrada HTTP na porta 80
+    ports:
+      - "80:80"       # Porta pública da API
+      - "8080:8080"   # Dashboard do Traefik (http://localhost:8080)
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+    depends_on:
+      - backend
+      - ia
+
+  # ---------------------------------------------------------------------------
+  # BANCO DE DADOS & CACHE
+  # ---------------------------------------------------------------------------
   db:
     image: postgres:15-alpine
     container_name: vitaly-db
@@ -29,6 +52,9 @@ services:
       timeout: 5s
       retries: 5
 
+  # ---------------------------------------------------------------------------
+  # CORE SERVICE (DJANGO)
+  # ---------------------------------------------------------------------------
   backend:
     build:
       context: ./backend
@@ -47,7 +73,16 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.backend.rule=PathPrefix(`/`)"
+      - "traefik.http.routers.backend.entrypoints=web"
+      - "traefik.http.routers.backend.priority=1"
+      - "traefik.http.services.backend.loadbalancer.server.port=8000"
 
+  # ---------------------------------------------------------------------------
+  # AI SERVICE (FASTAPI)
+  # ---------------------------------------------------------------------------
   ia:
     build:
       context: ./ia
@@ -66,7 +101,16 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.ia.rule=PathPrefix(`/api/v1/ai`)"
+      - "traefik.http.routers.ia.entrypoints=web"
+      - "traefik.http.routers.ia.priority=10"
+      - "traefik.http.services.ia.loadbalancer.server.port=8001"
 
+  # ---------------------------------------------------------------------------
+  # BACKGROUND WORKERS
+  # ---------------------------------------------------------------------------
   celery_worker:
     build:
       context: ./backend
@@ -105,6 +149,9 @@ services:
       backend:
         condition: service_started 
 
+  # ---------------------------------------------------------------------------
+  # STORAGE (MINIO)
+  # ---------------------------------------------------------------------------
   minio:
     image: minio/minio:latest
     container_name: vitaly-minio
