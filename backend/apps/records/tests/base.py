@@ -1,13 +1,20 @@
 import datetime
-
+import shutil
+import tempfile
 from django.contrib.auth import get_user_model
-from django.test import TestCase
-
+from django.test import TestCase, override_settings
 from apps.records.models import Profile, ProfileTypes, GenderBiologic
+
 
 User = get_user_model()
 
+# 1. Cria um diretório temporário no Sistema Operacional apenas para os testes
+TEMP_MEDIA_ROOT = tempfile.mkdtemp()
 
+@override_settings(
+    MEDIA_ROOT=TEMP_MEDIA_ROOT,
+    DEFAULT_FILE_STORAGE='django.core.files.storage.FileSystemStorage'  # Redireciona do MinIO para disco temporário
+)
 class BaseRecordsTestCase(TestCase):
 
     def setUp(self):
