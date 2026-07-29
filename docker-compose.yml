@@ -5,21 +5,29 @@ services:
   # API GATEWAY & REVERSE PROXY
   # ---------------------------------------------------------------------------
   traefik:
-    image: traefik:v2.10
-    container_name: vitaly-traefik
-    command:
-      - "--api.insecure=true"                  # Ativa a dashboard web do Traefik
-      - "--providers.docker=true"              # Habilita o provedor Docker
-      - "--providers.docker.exposedbydefault=false" # Apenas containers com label traefik.enable=true serão expostos
-      - "--entrypoints.web.address=:80"        # Ponto de entrada HTTP na porta 80
-    ports:
-      - "80:80"       # Porta pública da API
-      - "8080:8080"   # Dashboard do Traefik (http://localhost:8080)
-    volumes:
-      - "/var/run/docker.sock:/var/run/docker.sock:ro"
-    depends_on:
-      - backend
-      - ia
+      image: traefik:v2.10
+      container_name: vitaly-traefik
+      command:
+        - "--api.insecure=true"
+        - "--providers.docker=true"
+        - "--providers.docker.exposedbydefault=false"
+        - "--entrypoints.web.address=:80"
+        # --- ADICIONE ESTAS DUAS LINHAS PARA REDIRECIONAR HTTP PARA HTTPS ---
+        - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
+        - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
+        # --------------------------------------------------------------------
+        - "--entrypoints.websecure.address=:443"
+        - "--providers.file.filename=/etc/traefik/traefik_dynamic.yml"
+      ports:
+        - "80:80"
+        - "443:443"
+        - "8080:8080"
+      volumes:
+        - "/var/run/docker.sock:/var/run/docker.sock:ro"
+        - "./traefik:/etc/traefik:ro"
+      depends_on:
+        - backend
+        - ia
 
   # ---------------------------------------------------------------------------
   # BANCO DE DADOS & CACHE
@@ -56,29 +64,30 @@ services:
   # CORE SERVICE (DJANGO)
   # ---------------------------------------------------------------------------
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: vitaly-backend
-    command: python manage.py runserver 0.0.0.0:8000
-    volumes:
-      - ./backend:/app
-      - ./shared:/shared
-    ports:
-      - "8000:8000"
-    env_file:
-      - .env
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.backend.rule=PathPrefix(`/`)"
-      - "traefik.http.routers.backend.entrypoints=web"
-      - "traefik.http.routers.backend.priority=1"
-      - "traefik.http.services.backend.loadbalancer.server.port=8000"
+      build:
+        context: ./backend
+        dockerfile: Dockerfile
+      container_name: vitaly-backend
+      command: python manage.py runserver 0.0.0.0:8000
+      volumes:
+        - ./backend:/app
+        - ./shared:/shared
+      ports:
+        - "8000:8000"
+      env_file:
+        - .env
+      depends_on:
+        db:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.backend.rule=PathPrefix(`/`)"
+        - "traefik.http.routers.backend.entrypoints=websecure"  # Rota HTTPS
+        - "traefik.http.routers.backend.tls=true"               # Habilita TLS
+        - "traefik.http.routers.backend.priority=1"
+        - "traefik.http.services.backend.loadbalancer.server.port=8000"
 
   # ---------------------------------------------------------------------------
   # AI SERVICE (FASTAPI)
@@ -104,7 +113,8 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.ia.rule=PathPrefix(`/api/v1/ai`)"
-      - "traefik.http.routers.ia.entrypoints=web"
+      - "traefik.http.routers.ia.entrypoints=websecure"     # Rota HTTPS
+      - "traefik.http.routers.ia.tls=true"                  # Habilita TLS
       - "traefik.http.routers.ia.priority=10"
       - "traefik.http.services.ia.loadbalancer.server.port=8001"
 
