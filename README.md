@@ -1,83 +1,162 @@
-# Vitaly
+# Vitaly — Monorepo Backend & IA
 
-Repositório Oficial do Backend do Projeto Vitaly
-
-## COMO RODAR NA SUA MÁQUINA (ATENÇÃO)
-
-*REQUISITOS: DOCKER INSTALADO NA SUA MÁQUINA*
-
-> **Passo 1:** Faça uma cópia do arquivo `.env.example` e mude o nome da cópia para `.env`. 
-> *(Mantenha o `.env.example` intacto para que outros desenvolvedores tenham o modelo).*
-
->[!WARNING]
-> O arquivo `.env` original jamais deve ir para um commit! Nosso arquivo `.gitignore` já está configurado para protegê-lo, mas fique atento para não forçar o envio de credenciais.
+Repositório Oficial dos Serviços de Backend (Django) e Inteligência Artificial (FastAPI) do Projeto **Vitaly**.
 
 ---
 
-### Como Construir e Subir os Containers?
+## 🏛️ Arquitetura de Serviços & Rotas
 
-Certifique-se de estar na pasta raiz do projeto (`./vitaly-backend`) e execute o comando abaixo no terminal:
+A aplicação utiliza o **Traefik** como API Gateway e Reverse Proxy nas portas **80 (HTTP)** e **443 (HTTPS)** com suporte a SSL local. O tráfego HTTP é redirecionado automaticamente para HTTPS.
 
---build recria as imagens
+| Serviço | Endereço Interno | Rota Pública (Traefik Gateway) | Descrição |
+| :--- | :--- | :--- | :--- |
+| **API Gateway** | `traefik:80 / 443` | `https://localhost` | Ponto de entrada único e seguro da aplicação |
+| **Core Service** | `backend:8000` | `https://localhost/` | API Principal em Django (Autenticação, Prontuário, Exames) |
+| **AI Service** | `ia:8001` | `https://localhost/api/v1/ai/` | Microsserviço de IA em FastAPI (OCR e Chatbot) |
+| **Traefik Dashboard** | `traefik:8080` | `http://localhost:8080` | Painel visual de rotas e conexões do Gateway |
+| **MinIO Console** | `minio:9001` | `http://localhost:9001` | Console Web do Storage S3 local |
+
+---
+
+## 🚀 Como Rodar a Aplicação
+
+### 📋 Requisitos Prévios
+* **Docker** e **Docker Compose** instalados na máquina.
+* **`mkcert`** para geração de certificados SSL válidos no ambiente local:
+  * **Linux (Ubuntu/Debian):** `sudo apt install mkcert libnss3-tools`
+  * **macOS:** `brew install mkcert`
+  * **Windows:** `choco install mkcert` ou `scoop install mkcert`
+* **`make`** (opcional, mas recomendado para executar comandos simplificados).
+
+---
+
+### 1️⃣ Configuração de Variáveis de Ambiente
+Faça uma cópia do arquivo `.env.example` e renomeie para `.env`:
 
 ```bash
-docker-compose up --build
+cp .env.example .env
+
 ```
 
-sem --build ele utiliza as imagens salvas no computador
+> [!WARNING]
+> O arquivo `.env` original jamais deve ir para um commit! O arquivo `.gitignore` já está configurado para protegê-lo.
+
+---
+
+### 2️⃣ Gerar Certificados SSL Locais (HTTPS)
+
+Como os arquivos de certificado (`local.crt` e `local.key`) contêm chaves de criptografia e estão ignorados no `.gitignore`, **cada desenvolvedor deve gerar seus próprios certificados locais** antes de subir a aplicação pela primeira vez.
+
+#### Opção A: Usando o Makefile (Recomendado)
 
 ```bash
-docker-compose up
+make certs
+
 ```
 
-Outros comandos úteis:
-Para parar a aplicação e desconstruir os containers, use:
+#### Opção B: Manualmente via Terminal
 
-```Bash
-docker-compose down
+**Linux / macOS / Git Bash:**
+
+```bash
+mkdir -p traefik/certs
+mkcert -install
+mkcert -cert-file traefik/certs/local.crt -key-file traefik/certs/local.key "localhost" "127.0.0.1"
+
 ```
 
-para parar a aplicação, desconstruir os containers e remover os volumes (dados armazenados no backend)
+**Windows (PowerShell):**
 
-```Bash
-docker-compose down -v
-```
+```powershell
+New-Item -ItemType Directory -Force -Path traefik/certs
+mkcert -install
+mkcert -cert-file traefik/certs/local.crt -key-file traefik/certs/local.key "localhost" "127.0.0.1"
 
-Como Rodar Comandos Django Dentro dos Containers?
-
-Você não precisa caçar o ID do container para entrar nele. Como estamos usando o Docker Compose, você pode acessar o terminal de qualquer serviço diretamente pelo nome dele.
-
-Por exemplo, para acessar o container do backend e criar um novo app Django dentro de /backend/apps/:
-
-Garanta que a aplicação esteja rodando (docker-compose up).
-
-Abra uma nova aba no seu terminal e execute:
-
-```Bash
-docker-compose exec backend bash
-```
-
-em seguida 
-
-```Bash
-python manage.py migrate
-```
-
-Pronto! Você estará dentro do ambiente isolado do container e poderá rodar comandos do ecossistema Django normalmente:
-
-```Bash
-python manage.py test apps.records
 ```
 
 ---
 
+### 3️⃣ Subindo os Containers
 
-## 📦 ACESSANDO O MINIO (STORAGE LOCAL)
+Para construir as imagens e iniciar todos os serviços em segundo plano:
 
-O MinIO é o nosso serviço de armazenamento de arquivos compatível com o Amazon S3. 
+```bash
+# Com Makefile
+make build
+
+# Ou com Docker Compose
+docker compose up -d --build
+
+```
+
+Para parar a aplicação (mantendo os dados do banco e uploads):
+
+```bash
+# Com Makefile
+make down
+
+# Ou com Docker Compose
+docker compose down
+
+```
+
+Para resetar o ambiente completo (deleta banco de dados, dados do Redis e arquivos do MinIO):
+
+```bash
+# Com Makefile
+make down-v
+
+# Ou com Docker Compose
+docker compose down -v
+
+```
+
+---
+
+### 4️⃣ Primeira Execução: Migrações e Superusuário
+
+Ao subir a aplicação pela primeira vez ou após alterações de banco de dados, execute as migrações no serviço do Django e crie seu usuário de administração:
+
+```bash
+# Com Makefile
+make migrate
+make superuser
+
+# Ou diretamente via Docker
+docker compose exec backend python manage.py migrate
+docker compose exec backend python manage.py createsuperuser
+
+```
+
+---
+
+## 🛠️ Atalhos do Makefile
+
+Disponibilizamos um `Makefile` na raiz do repositório para facilitar o dia a dia do desenvolvimento:
+
+| Comando | Descrição |
+| --- | --- |
+| `make certs` | Instala a CA e gera os certificados SSL dentro de `traefik/certs/` |
+| `make up` | Sobe todos os containers da aplicação em segundo plano |
+| `make build` | Reconstrói e sobe os containers com a flag `--build` |
+| `make down` | Para e remove os containers sem deletar dados persistentes |
+| `make down-v` | Para os containers e deleta todos os volumes (reseta o banco local) |
+| `make logs` | Exibe os logs unificados de todos os containers em tempo real |
+| `make migrate` | Executa as migrações do PostgreSQL no backend (Django) |
+| `make superuser` | Abre a CLI para criação de um usuário administrador |
+| `make test-backend` | Executa a suíte de testes unitários do Django |
+| `make test-ia` | Executa a suíte de testes unitários do FastAPI (`pytest`) |
+
+---
+
+## 📦 Acessando o MinIO (Storage Local)
+
+O MinIO é o nosso serviço de armazenamento de arquivos compatível com o Amazon S3.
 
 ### 1. Painel Web (Console de Gerenciamento)
+
 Para visualizar os buckets, criar diretórios ou inspecionar arquivos manualmente:
+
 * **URL:** [http://localhost:9001](http://localhost:9001)
 * **Usuário Padrão:** `minioadmin`
 * **Senha Padrão:** `minioadmin`
@@ -85,26 +164,27 @@ Para visualizar os buckets, criar diretórios ou inspecionar arquivos manualment
 ---
 
 ### 2. Como Abrir URLs de Arquivos Geradas pelo Backend
+
 Quando o Django salva um arquivo, ele gera uma URL temporária apontando para a rede interna (`http://minio:9000/...`). Para conseguir abrir o link no seu navegador, escolha uma das alternativas abaixo:
 
->[!TIP]
-> **⚡ ALTERNATIVA RÁPIDA (Sem alterar configurações do sistema):**
-> Você pode apenas **alterar a palavra `minio` para `localhost`** na URL do navegador:
-> 
+> [!TIP]
+> **⚡ Alternativa Rápida (Sem alterar configurações do sistema):**
+> Substitua a palavra `minio` por `localhost` na URL do navegador:
 > * ❌ **Link gerado:** `http://minio:9000/vitaly-docs/exemplo.pdf`
 > * ✅ **Link para abrir:** `http://localhost:9000/vitaly-docs/exemplo.pdf`
+> 
+> 
 
----
-
->[!IMPORTANT]
-> **🛠️ CONFIGURAÇÃO DEFINITIVA: DNS Local (Recomendado)**
-> Se preferir que todos os links abram automaticamente sem precisar alterar a URL manualmente toda vez:
->
+> [!IMPORTANT]
+> **🛠️ Configuração Definitiva: DNS Local (Recomendado)**
+> Se preferir que todos os links abram automaticamente sem precisar alterar a URL manualmente toda vez, adicione a entrada local no arquivo `hosts` do seu sistema operacional:
 > **No Windows:**
 > 1. Abra o Bloco de Notas como **Administrador**.
 > 2. Abra o arquivo em: `C:\Windows\System32\drivers\etc\hosts`
 > 3. Adicione a linha no final: `127.0.0.1 minio`
->
+> 
+> 
 > **No Linux / macOS:**
 > 1. Abra o terminal e rode: `sudo nano /etc/hosts`
 > 2. Adicione a linha no final: `127.0.0.1 minio`
+> 
