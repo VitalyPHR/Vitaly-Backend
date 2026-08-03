@@ -23,7 +23,8 @@ A aplicação utiliza o **Traefik** como API Gateway e Reverse Proxy nas portas 
 ### 📋 Requisitos Prévios
 * **Docker** e **Docker Compose** instalados na máquina.
 * **`mkcert`** para geração de certificados SSL válidos no ambiente local:
-  * **Linux (Ubuntu/Debian):** `sudo apt install mkcert libnss3-tools`
+  * **Linux (Ubuntu/Debian/Codespace):** `sudo apt update`
+  * **Linux (Ubuntu/Debian/Codespace):** `sudo apt install -y mkcert libnss3-tools`
   * **macOS:** `brew install mkcert`
   * **Windows:** `choco install mkcert` ou `scoop install mkcert`
 * **`make`** (opcional, mas recomendado para executar comandos simplificados).

@@ -9,7 +9,16 @@ certs: ## Gera os certificados SSL locais via mkcert (Windows Compatible)
 	@mkcert -cert-file traefik/certs/local.crt -key-file traefik/certs/local.key "localhost" "127.0.0.1"
 	@echo Certificados SSL locais gerados com sucesso!
 
-up: ## Sobe todos os containers da aplicação em segundo plano
+certs-linux: ## Gera os certificados SSL locais via mkcert (Linux/Codespaces Compatible)
+	@mkdir -p traefik/certs
+	@mkcert -install
+	@mkcert -cert-file traefik/certs/local.crt -key-file traefik/certs/local.key "localhost" "127.0.0.1"
+	@echo "Certificados SSL locais gerados com sucesso!"
+
+up: ## Sobe todos os containers da aplicação 
+	docker compose up
+
+up-d: ## Sobe todos os containers da aplicação em segundo plano
 	docker compose up -d
 
 build: ## Constrói e sobe as imagens Docker
