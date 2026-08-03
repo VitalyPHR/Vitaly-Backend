@@ -1,8 +1,7 @@
-import io
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.exceptions import ValidationError
 from apps.records.tests.base import BaseRecordsTestCase
-from apps.records.models import DocumentTypes, CaregiverLink, StatusCaregiver
+from apps.records.models import DocumentTypes, StatusCaregiver
 from apps.records.services.medical_document_service import upload_medical_document
 from apps.records.services.caregiver_service import invite_caregiver
 

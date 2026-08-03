@@ -1,4 +1,3 @@
-import datetime
 from apps.records.tests.base import BaseRecordsTestCase
 from apps.records.models import Allergy, AllergySeverity, CaregiverLink, StatusCaregiver
 from apps.records.selectors.profile_selectors import get_user_accessible_profiles

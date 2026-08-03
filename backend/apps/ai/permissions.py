@@ -1,6 +1,5 @@
 from rest_framework import permissions
 from apps.records.models import CaregiverLink, StatusCaregiver
-from apps.ai.models import AiAssistantChat, AiOcrResult
 from .utils import _extract_profile_from_object
 
 

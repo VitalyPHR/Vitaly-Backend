@@ -1,6 +1,6 @@
 from typing import Optional
 from django.db.models import QuerySet
-from apps.users.models import User, ConsentRecord, ConsentType
+from apps.users.models import User, ConsentRecord
 
 
 def get_user_by_id(user_id: str) -> Optional[User]:

@@ -1,10 +1,4 @@
-from django.db import IntegrityError
 
-from apps.records.models import (
-    MedicalDocument,
-    DocumentTypes,
-    ProcessedStatus,
-)
 
 from ..base import BaseRecordsTestCase
 

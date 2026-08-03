@@ -1,5 +1,5 @@
 from django.test import TestCase
-from apps.users.models import User, ConsentRecord, ConsentType
+from apps.users.models import ConsentRecord, ConsentType
 from apps.users.services.user_services import create_user_with_initial_consent, revoke_consent
 from apps.users.selectors.user_selectors import has_active_consent
 

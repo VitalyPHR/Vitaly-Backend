@@ -3,7 +3,6 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.db import IntegrityError
-from ..models.medical_document import MedicalDocument
 from ..serializers.medical_document_serializer import MedicalDocumentUploadSerializer
 from common.utils.files import process_and_compress_file
 

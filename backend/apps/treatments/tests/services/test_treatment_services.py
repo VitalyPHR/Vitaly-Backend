@@ -1,4 +1,3 @@
-import datetime
 from decimal import Decimal
 from django.utils import timezone
 from django.core.exceptions import ValidationError

@@ -1,5 +1,4 @@
 import secrets
-from typing import List, Optional
 from django.db import transaction
 from django.utils import timezone
 from apps.emergency.models import (

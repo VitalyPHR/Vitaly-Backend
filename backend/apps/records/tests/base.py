@@ -1,5 +1,4 @@
 import datetime
-import shutil
 import tempfile
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings

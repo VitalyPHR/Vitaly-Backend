@@ -4,7 +4,6 @@ from apps.sharing.tests.base import BaseSharingTestCase
 from apps.sharing.models import SharedLink, SharedLinkScope, AuditAction
 from apps.sharing.selectors.sharing_selectors import (
     get_valid_shared_link_by_token,
-    get_profile_shared_links,
     get_profile_audit_logs,
 )
 from apps.sharing.services.sharing_services import log_access_audit

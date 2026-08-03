@@ -1,10 +1,6 @@
 from typing import Optional
-from django.db.models import QuerySet
 from apps.emergency.models import (
     EmergencyProfile,
-    EmergencyContact,
-    SosEventsLog,
-    StatusSosEvents,
 )
 from apps.records.models import Profile
 
