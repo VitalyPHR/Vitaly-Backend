@@ -1,11 +1,8 @@
-# CI - Backend & IA
+# CI - Backend
 # Executa: lint, testes e build das imagens Docker
 
-name: CI - Vitaly Backend & IA
+name: CI - Vitaly Backend
 
-# Quando a pipeline é acionada:
-# - Push (envio de commits) para main ou develop
-# - Abertura ou atualização de Pull Requests para main ou develop
 on:
   push:
     branches: [main, develop]
@@ -19,9 +16,7 @@ jobs:
   backend-lint-and-test:
     runs-on: ubuntu-latest
 
-    # Serviços auxiliares que sobem como containers para os testes
     services:
-      # Banco de dados PostgreSQL
       postgres:
         image: postgres:15-alpine
         env:
@@ -36,7 +31,6 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
-      # Redis para cache e filas
       redis:
         image: redis:7-alpine
         ports:
@@ -47,7 +41,6 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
-      # MinIO (S3 local) para armazenamento de arquivos
       minio:
         image: minio/minio:latest
         env:
@@ -63,28 +56,21 @@ jobs:
         command: server /data --console-address ":9001"
 
     steps:
-      # Baixa o código do repositório
       - name: Baixar código
         uses: actions/checkout@v4
 
-      # Instala o Python 3.11 na máquina virtual
       - name: Configurar Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: "pip"
 
-      # Instala as dependências do projeto e ferramentas de lint/teste
       - name: Instalar dependências
         run: |
           cd backend
           pip install -r requirements.txt
           pip install flake8 black isort pytest pytest-django pytest-cov
 
-      # Verifica qualidade do código:
-      # - flake8: estilo (PEP8)
-      # - black: formatação
-      # - isort: ordem das importações
       - name: Lint (flake8, black, isort)
         run: |
           cd backend
@@ -92,7 +78,6 @@ jobs:
           black --check apps/ core/
           isort --check-only apps/ core/
 
-      # Roda os testes com cobertura de código
       - name: Testes com cobertura
         env:
           DJANGO_SETTINGS_MODULE: core.settings
@@ -108,7 +93,6 @@ jobs:
           python manage.py migrate
           pytest --cov=apps --cov-report=xml
 
-      # (Opcional) Envia relatório de cobertura para o Codecov
       - name: Enviar cobertura
         uses: codecov/codecov-action@v4
         with:
@@ -117,59 +101,13 @@ jobs:
         continue-on-error: true
 
   # ========================================
-  # JOB 2: IA (FASTAPI)
+  # JOB 2: BUILD DAS IMAGENS DOCKER
   # ========================================
-  ia-lint-and-test:
-    runs-on: ubuntu-latest
-    steps:
-      # Baixa o código do repositório
-      - name: Baixar código
-        uses: actions/checkout@v4
-
-      # Instala o Python 3.11
-      - name: Configurar Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: "pip"
-
-      # Instala dependências do FastAPI e ferramentas
-      - name: Instalar dependências
-        run: |
-          cd ia
-          pip install -r requirements.txt
-          pip install flake8 black isort pytest pytest-cov httpx
-
-      # Verifica qualidade do código da IA
-      - name: Lint
-        run: |
-          cd ia
-          flake8 app/ main.py --max-line-length=120
-          black --check app/ main.py
-          isort --check-only app/ main.py
-
-      # Roda os testes da IA com cobertura
-      - name: Testes
-        run: |
-          cd ia
-          pytest --cov=app --cov-report=xml
-
-      # (Opcional) Envia cobertura para o Codecov
-      - name: Enviar cobertura
-        uses: codecov/codecov-action@v4
-        with:
-          file: ./ia/coverage.xml
-          flags: ia
-        continue-on-error: true
-
-  # ========================================
-  # JOB 3: BUILD DAS IMAGENS DOCKER
-  # ========================================
-  # Só executa se os jobs 1 e 2 passarem E for um push na branch main
   build-images:
-    needs: [backend-lint-and-test, ia-lint-and-test]
+    needs: [backend-lint-and-test]
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
     steps:
       - name: Baixar código
         uses: actions/checkout@v4
