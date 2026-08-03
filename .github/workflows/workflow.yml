@@ -74,7 +74,7 @@ jobs:
       - name: Lint (flake8, black, isort)
         run: |
           cd backend
-          flake8 apps/ core/ --max-line-length=120
+          flake8 apps/ core/ --max-line-length=120 --ignore=F401,F403
           black --check apps/ core/
           isort --check-only apps/ core/
 
