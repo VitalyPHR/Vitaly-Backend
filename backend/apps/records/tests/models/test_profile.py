@@ -16,18 +16,11 @@ class ProfileModelTest(BaseRecordsTestCase):
 
     def test_profile_creation(self):
 
-        self.assertEqual(
-            self.profile.view_mode_preference,
-            ViewModePreferences.PADRAO
-        )
+        self.assertEqual(self.profile.view_mode_preference, ViewModePreferences.PADRAO)
 
-        self.assertEqual(
-            self.profile.full_name,
-            "João Silva"
-        )
+        self.assertEqual(self.profile.full_name, "João Silva")
 
         self.assertIsNotNone(self.profile.id)
-
 
     def test_profile_cpf_unique_constraint(self):
 
@@ -39,9 +32,8 @@ class ProfileModelTest(BaseRecordsTestCase):
                 full_name="João Filho",
                 cpf="12345678901",
                 gender_biologic=GenderBiologic.MASCULINO,
-                date_of_birth=datetime.date(2015,5,5)
+                date_of_birth=datetime.date(2015, 5, 5),
             )
-
 
     def test_profile_multiple_null_cpfs_allowed(self):
 
@@ -51,7 +43,7 @@ class ProfileModelTest(BaseRecordsTestCase):
             full_name="Sem CPF 1",
             cpf=None,
             gender_biologic=GenderBiologic.FEMININO,
-            date_of_birth=datetime.date(2018,1,1)
+            date_of_birth=datetime.date(2018, 1, 1),
         )
 
         profile2 = Profile.objects.create(
@@ -60,12 +52,11 @@ class ProfileModelTest(BaseRecordsTestCase):
             full_name="Sem CPF 2",
             cpf=None,
             gender_biologic=GenderBiologic.MASCULINO,
-            date_of_birth=datetime.date(2019,1,1)
+            date_of_birth=datetime.date(2019, 1, 1),
         )
 
         self.assertIsNotNone(profile1.id)
         self.assertIsNotNone(profile2.id)
-
 
     def test_profile_linked_user_unique_constraint(self):
 
@@ -80,5 +71,5 @@ class ProfileModelTest(BaseRecordsTestCase):
                 profile_type=ProfileTypes.DEPENDENTE_IDOSO,
                 full_name="Vovô",
                 gender_biologic=GenderBiologic.MASCULINO,
-                date_of_birth=datetime.date(1950,1,1)
+                date_of_birth=datetime.date(1950, 1, 1),
             )

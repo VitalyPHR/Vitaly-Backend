@@ -25,7 +25,5 @@ class IsAiAssistantOwnerOrCaregiver(permissions.BasePermission):
 
         # 2. É um cuidador ativo
         return CaregiverLink.objects.filter(
-            dependent_profile=profile,
-            caregiver_user=request.user,
-            status=StatusCaregiver.ATIVO
+            dependent_profile=profile, caregiver_user=request.user, status=StatusCaregiver.ATIVO
         ).exists()

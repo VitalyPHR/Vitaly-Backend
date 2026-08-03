@@ -23,11 +23,11 @@ class RecordPermissionsTestCase(BaseRecordsTestCase):
             caregiver_user=self.user_caregiver,
             dependent_profile=self.profile,
             status=StatusCaregiver.ATIVO,
-            permission_level=CaregiverPermissionLevel.VISUALIZACAO
+            permission_level=CaregiverPermissionLevel.VISUALIZACAO,
         )
 
         self.request.user = self.user_caregiver
-        
+
         # Leitura é permitida
         self.request.method = "GET"
         self.assertTrue(self.permission.has_object_permission(self.request, None, self.profile))

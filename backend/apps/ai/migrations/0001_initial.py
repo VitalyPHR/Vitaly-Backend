@@ -12,38 +12,75 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('records', '0001_initial'),
+        ("records", "0001_initial"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='AiOcrResult',
+            name="AiOcrResult",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('raw_text_extracted', models.TextField(blank=True, null=True)),
-                ('structured_json', models.JSONField(blank=True, null=True)),
-                ('status', models.CharField(choices=[('PENDENTE_REVISAO_HUMANA', 'Pendente Revisão Humana'), ('APROVADO', 'Aprovado'), ('REJEITADO', 'Rejeitado')], default='PENDENTE_REVISAO_HUMANA', max_length=50)),
-                ('reviewed_at', models.DateTimeField(blank=True, null=True)),
-                ('processed_at', models.DateTimeField(auto_now_add=True)),
-                ('document', models.ForeignKey(db_column='document_id', on_delete=django.db.models.deletion.CASCADE, related_name='ocr_results', to='records.medicaldocument')),
-                ('reviewed_by_user', models.ForeignKey(blank=True, db_column='reviewed_by_user_id', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='reviewed_ocr_results', to=settings.AUTH_USER_MODEL)),
+                ("id", models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ("raw_text_extracted", models.TextField(blank=True, null=True)),
+                ("structured_json", models.JSONField(blank=True, null=True)),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("PENDENTE_REVISAO_HUMANA", "Pendente Revisão Humana"),
+                            ("APROVADO", "Aprovado"),
+                            ("REJEITADO", "Rejeitado"),
+                        ],
+                        default="PENDENTE_REVISAO_HUMANA",
+                        max_length=50,
+                    ),
+                ),
+                ("reviewed_at", models.DateTimeField(blank=True, null=True)),
+                ("processed_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "document",
+                    models.ForeignKey(
+                        db_column="document_id",
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="ocr_results",
+                        to="records.medicaldocument",
+                    ),
+                ),
+                (
+                    "reviewed_by_user",
+                    models.ForeignKey(
+                        blank=True,
+                        db_column="reviewed_by_user_id",
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="reviewed_ocr_results",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'db_table': 'ai_ocr_results',
+                "db_table": "ai_ocr_results",
             },
         ),
         migrations.CreateModel(
-            name='AiAssistantChat',
+            name="AiAssistantChat",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('session_title', models.CharField(blank=True, max_length=255, null=True)),
-                ('chat_history', models.JSONField()),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('profile', models.ForeignKey(db_column='profile_id', on_delete=django.db.models.deletion.CASCADE, related_name='ai_assistant_chats', to='records.profile')),
+                ("id", models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ("session_title", models.CharField(blank=True, max_length=255, null=True)),
+                ("chat_history", models.JSONField()),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "profile",
+                    models.ForeignKey(
+                        db_column="profile_id",
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="ai_assistant_chats",
+                        to="records.profile",
+                    ),
+                ),
             ],
             options={
-                'db_table': 'ai_assistant_chats',
+                "db_table": "ai_assistant_chats",
             },
         ),
     ]

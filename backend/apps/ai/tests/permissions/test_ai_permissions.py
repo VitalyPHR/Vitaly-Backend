@@ -20,7 +20,7 @@ class AiPermissionsTestCase(BaseAiTestCase):
         self.chat = AiAssistantChat.objects.create(
             profile=self.profile,
             session_title="Dúvidas sobre Exame",
-            chat_history=[{"role": "user", "content": "Como está meu hemograma?"}]
+            chat_history=[{"role": "user", "content": "Como está meu hemograma?"}],
         )
 
         # Resultado de OCR de teste
@@ -28,7 +28,7 @@ class AiPermissionsTestCase(BaseAiTestCase):
             document=self.document,
             raw_text_extracted="Texto extraído do exame...",
             structured_json={"hemacias": "4.8M"},
-            status=StatusOcrResults.PENDENTE_REVISAO_HUMANA
+            status=StatusOcrResults.PENDENTE_REVISAO_HUMANA,
         )
 
     def test_owner_has_permission(self):
@@ -42,9 +42,7 @@ class AiPermissionsTestCase(BaseAiTestCase):
     def test_active_caregiver_has_permission(self):
         """Um cuidador com vínculo ATIVO possui permissão sobre o chat e OCR do dependente."""
         CaregiverLink.objects.create(
-            dependent_profile=self.profile,
-            caregiver_user=self.caregiver_user,
-            status=StatusCaregiver.ATIVO
+            dependent_profile=self.profile, caregiver_user=self.caregiver_user, status=StatusCaregiver.ATIVO
         )
 
         request = Mock()
@@ -56,9 +54,7 @@ class AiPermissionsTestCase(BaseAiTestCase):
     def test_pending_caregiver_denied_permission(self):
         """Um cuidador com vínculo PENDENTE não deve ter acesso."""
         CaregiverLink.objects.create(
-            dependent_profile=self.profile,
-            caregiver_user=self.caregiver_user,
-            status=StatusCaregiver.PENDENTE
+            dependent_profile=self.profile, caregiver_user=self.caregiver_user, status=StatusCaregiver.PENDENTE
         )
 
         request = Mock()

@@ -9,8 +9,8 @@ def _extract_profile_from_object(obj):
         return obj.profile
     if isinstance(obj, AiOcrResult):
         return obj.document.profile if obj.document else None
-    if hasattr(obj, 'profile'):
+    if hasattr(obj, "profile"):
         return obj.profile
-    if hasattr(obj, 'document') and hasattr(obj.document, 'profile'):
+    if hasattr(obj, "document") and hasattr(obj.document, "profile"):
         return obj.document.profile
     return None

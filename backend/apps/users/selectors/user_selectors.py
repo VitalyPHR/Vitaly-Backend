@@ -2,6 +2,7 @@ from typing import Optional
 from django.db.models import QuerySet
 from apps.users.models import User, ConsentRecord, ConsentType
 
+
 def get_user_by_id(user_id: str) -> Optional[User]:
     """Busca um usuário pelo ID em UUID."""
     try:
@@ -17,13 +18,9 @@ def get_user_by_email(email: str) -> Optional[User]:
 
 def has_active_consent(user: User, consent_type: str) -> bool:
     """Verifica se o usuário possui consentimento ativo para determinado tipo."""
-    return ConsentRecord.objects.filter(
-        user=user,
-        consent_type=consent_type,
-        revoked_at__isnull=True
-    ).exists()
+    return ConsentRecord.objects.filter(user=user, consent_type=consent_type, revoked_at__isnull=True).exists()
 
 
 def get_user_consent_history(user: User) -> QuerySet[ConsentRecord]:
     """Retorna todo o histórico de consentimentos de um usuário."""
-    return ConsentRecord.objects.filter(user=user).order_by('-granted_at')
+    return ConsentRecord.objects.filter(user=user).order_by("-granted_at")

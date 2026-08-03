@@ -13,29 +13,23 @@ from apps.treatments.models import (
 
 def get_active_treatments_for_profile(profile: Profile) -> QuerySet[Treatment]:
     """Retorna todos os tratamentos ativos de um perfil com pré-carregamento do medicamento."""
-    return Treatment.objects.filter(
-        profile=profile,
-        status=StatusTreatments.ATIVO
-    ).select_related('medication', 'source_document')
+    return Treatment.objects.filter(profile=profile, status=StatusTreatments.ATIVO).select_related(
+        "medication", "source_document"
+    )
 
 
-def get_pending_schedules_for_profile(
-    profile: Profile,
-    start_dt=None,
-    end_dt=None
-) -> QuerySet[TreatmentSchedule]:
+def get_pending_schedules_for_profile(profile: Profile, start_dt=None, end_dt=None) -> QuerySet[TreatmentSchedule]:
     """Busca as doses pendentes do perfil em uma janela de tempo opcional."""
     queryset = TreatmentSchedule.objects.filter(
-        treatment__profile=profile,
-        status=StatusTreatmentSchedules.PENDENTE
-    ).select_related('treatment', 'treatment__medication')
+        treatment__profile=profile, status=StatusTreatmentSchedules.PENDENTE
+    ).select_related("treatment", "treatment__medication")
 
     if start_dt:
         queryset = queryset.filter(scheduled_datetime__gte=start_dt)
     if end_dt:
         queryset = queryset.filter(scheduled_datetime__lte=end_dt)
 
-    return queryset.order_by('scheduled_datetime')
+    return queryset.order_by("scheduled_datetime")
 
 
 def check_medication_interactions(medication_ids: List[str]) -> QuerySet[MedicationInteraction]:
@@ -47,4 +41,4 @@ def check_medication_interactions(medication_ids: List[str]) -> QuerySet[Medicat
 
     return MedicationInteraction.objects.filter(
         (Q(medication_a_id__in=medication_ids) & Q(medication_b_id__in=medication_ids))
-    ).select_related('medication_a', 'medication_b')
+    ).select_related("medication_a", "medication_b")

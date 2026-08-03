@@ -4,6 +4,7 @@ from apps.records.models import (
     LabResult,
 )
 
+
 def get_profile_lab_results(profile: Profile) -> QuerySet[LabResult]:
     """Retorna o histórico de exames laboratoriais ordenados por data de coleta."""
-    return LabResult.objects.filter(profile=profile).order_by('-collected_at')
+    return LabResult.objects.filter(profile=profile).order_by("-collected_at")

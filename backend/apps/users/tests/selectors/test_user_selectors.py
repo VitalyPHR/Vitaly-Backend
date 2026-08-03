@@ -32,11 +32,7 @@ class UserSelectorsTestCase(TestCase):
     def test_has_active_consent(self):
         """Testa a verificação de consentimentos ativos e inativos/revogados."""
         # Cria um consentimento ativo
-        ConsentRecord.objects.create(
-            user=self.user,
-            consent_type=ConsentType.TERMOS_DE_USO,
-            terms_version="v1.0"
-        )
+        ConsentRecord.objects.create(user=self.user, consent_type=ConsentType.TERMOS_DE_USO, terms_version="v1.0")
         self.assertTrue(has_active_consent(self.user, ConsentType.TERMOS_DE_USO))
         self.assertFalse(has_active_consent(self.user, ConsentType.COMUNICACAO_MARKETING))
 
@@ -46,21 +42,17 @@ class UserSelectorsTestCase(TestCase):
             user=self.user,
             consent_type=ConsentType.COMUNICACAO_MARKETING,
             terms_version="v1.0",
-            revoked_at=timezone.now()
+            revoked_at=timezone.now(),
         )
         self.assertFalse(has_active_consent(self.user, ConsentType.COMUNICACAO_MARKETING))
 
     def test_get_user_consent_history_ordering(self):
         """Testa a recuperação do histórico de consentimentos ordenado pelo mais recente."""
         record1 = ConsentRecord.objects.create(
-            user=self.user,
-            consent_type=ConsentType.TERMOS_DE_USO,
-            terms_version="v1.0"
+            user=self.user, consent_type=ConsentType.TERMOS_DE_USO, terms_version="v1.0"
         )
         record2 = ConsentRecord.objects.create(
-            user=self.user,
-            consent_type=ConsentType.DADOS_SENSIVEIS_SAUDE,
-            terms_version="v1.0"
+            user=self.user, consent_type=ConsentType.DADOS_SENSIVEIS_SAUDE, terms_version="v1.0"
         )
 
         history = get_user_consent_history(self.user)

@@ -12,11 +12,7 @@ class EmergencyServicesTestCase(BaseEmergencyTestCase):
 
     def test_create_or_update_emergency_profile_auto_generates_token(self):
         """Testa a geração automática de token público ao criar a ficha de emergência."""
-        ep = create_or_update_emergency_profile(
-            profile=self.profile_titular,
-            blood_type="O+",
-            is_organ_donor=True
-        )
+        ep = create_or_update_emergency_profile(profile=self.profile_titular, blood_type="O+", is_organ_donor=True)
 
         self.assertIsNotNone(ep.public_token)
         self.assertEqual(ep.blood_type, "O+")
@@ -33,7 +29,7 @@ class EmergencyServicesTestCase(BaseEmergencyTestCase):
             profile=self.profile_titular,
             trigger_source=TriggerSource.APP_BUTTON,
             latitude=Decimal("-23.550520"),
-            longitude=Decimal("-46.633308")
+            longitude=Decimal("-46.633308"),
         )
 
         self.assertEqual(sos_event.status, StatusSosEvents.ALERTA_DISPARADO)
@@ -45,11 +41,9 @@ class EmergencyServicesTestCase(BaseEmergencyTestCase):
     def test_resolve_sos_alert(self):
         """Testa a resolução de um alerta SOS."""
         sos_event = trigger_sos_alert(profile=self.profile_titular, trigger_source=TriggerSource.APP_BUTTON)
-        
+
         resolved_sos = resolve_sos_alert(
-            sos_event=sos_event,
-            resolved_by_user=self.user_titular,
-            new_status=StatusSosEvents.RESOLVIDO
+            sos_event=sos_event, resolved_by_user=self.user_titular, new_status=StatusSosEvents.RESOLVIDO
         )
 
         self.assertEqual(resolved_sos.status, StatusSosEvents.RESOLVIDO)

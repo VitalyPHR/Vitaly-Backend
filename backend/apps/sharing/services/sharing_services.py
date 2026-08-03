@@ -21,7 +21,7 @@ def log_access_audit(
     action: str,
     resource_type: str,
     resource_id=None,
-    ip_address: Optional[str] = None
+    ip_address: Optional[str] = None,
 ) -> AccessAuditLog:
     """
     Cria uma entrada imutável no log de auditoria.
@@ -33,7 +33,7 @@ def log_access_audit(
         action=action,
         resource_type=resource_type,
         resource_id=resource_id,
-        ip_address=ip_address
+        ip_address=ip_address,
     )
 
 
@@ -45,7 +45,7 @@ def create_shared_link(
     expires_at: datetime,
     resource_id=None,
     max_views: Optional[int] = None,
-    ip_address: Optional[str] = None
+    ip_address: Optional[str] = None,
 ) -> SharedLink:
     """Cria um link de compartilhamento temporário e registra a ação no log de auditoria."""
     access_token = generate_unique_access_token()
@@ -57,7 +57,7 @@ def create_shared_link(
         resource_id=resource_id,
         access_token=access_token,
         expires_at=expires_at,
-        max_views=max_views
+        max_views=max_views,
     )
 
     # Registro automático de auditoria para o evento de compartilhamento
@@ -65,20 +65,16 @@ def create_shared_link(
         acting_user=created_by_user,
         profile=profile,
         action=AuditAction.COMPARTILHAMENTO,
-        resource_type='SharedLink',
+        resource_type="SharedLink",
         resource_id=shared_link.id,
-        ip_address=ip_address
+        ip_address=ip_address,
     )
 
     return shared_link
 
 
 @transaction.atomic
-def consume_shared_link(
-    shared_link: SharedLink,
-    acting_user=None,
-    ip_address: Optional[str] = None
-) -> bool:
+def consume_shared_link(shared_link: SharedLink, acting_user=None, ip_address: Optional[str] = None) -> bool:
     """
     Consome uma visualização do link (incrementando o contador atomicamente)
     e grava o evento de leitura no log de auditoria.
@@ -94,7 +90,7 @@ def consume_shared_link(
         return False
 
     # Incremento atômico para evitar Race Condition
-    SharedLink.objects.filter(id=shared_link.id).update(view_count=models.F('view_count') + 1)
+    SharedLink.objects.filter(id=shared_link.id).update(view_count=models.F("view_count") + 1)
     shared_link.refresh_from_db()
 
     # Gravação do Log de Leitura
@@ -104,7 +100,7 @@ def consume_shared_link(
         action=AuditAction.VISUALIZACAO,
         resource_type=shared_link.scope,
         resource_id=shared_link.resource_id or shared_link.id,
-        ip_address=ip_address
+        ip_address=ip_address,
     )
 
     return True
@@ -119,9 +115,9 @@ def revoke_shared_link(shared_link: SharedLink, revoked_by_user, ip_address: Opt
         acting_user=revoked_by_user,
         profile=shared_link.profile,
         action=AuditAction.EDICAO,
-        resource_type='SharedLink',
+        resource_type="SharedLink",
         resource_id=shared_link.id,
-        ip_address=ip_address
+        ip_address=ip_address,
     )
 
     return shared_link

@@ -5,27 +5,47 @@ from django.conf import settings
 
 
 class StatusTreatments(models.TextChoices):
-    ATIVO = 'ATIVO', 'Ativo'
-    PAUSADO = 'PAUSADO', 'Pausado'
-    CONCLUIDO = 'CONCLUIDO', 'Concluído'
+    ATIVO = "ATIVO", "Ativo"
+    PAUSADO = "PAUSADO", "Pausado"
+    CONCLUIDO = "CONCLUIDO", "Concluído"
+
 
 class SchedulingMode(models.TextChoices):
-    HORARIO_FIXO = 'HORARIO_FIXO', 'Horário Fixo'
-    A_PARTIR_ULTIMA_DOSE = 'A_PARTIR_ULTIMA_DOSE', 'A Partir da Última Dose'
+    HORARIO_FIXO = "HORARIO_FIXO", "Horário Fixo"
+    A_PARTIR_ULTIMA_DOSE = "A_PARTIR_ULTIMA_DOSE", "A Partir da Última Dose"
+
 
 class Treatment(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    profile = models.ForeignKey('records.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='treatments')
-    medication = models.ForeignKey('MedicationsCatalog', on_delete=models.SET_NULL, null=True, blank=True, db_column='medication_id', related_name='treatments')
+    profile = models.ForeignKey(
+        "records.Profile", on_delete=models.CASCADE, db_column="profile_id", related_name="treatments"
+    )
+    medication = models.ForeignKey(
+        "MedicationsCatalog",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="medication_id",
+        related_name="treatments",
+    )
     custom_medication_name = models.CharField(max_length=255, null=True, blank=True)
-    source_document = models.ForeignKey('records.MedicalDocument', on_delete=models.SET_NULL, null=True, blank=True, db_column='source_document_id', related_name='treatments')
+    source_document = models.ForeignKey(
+        "records.MedicalDocument",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="source_document_id",
+        related_name="treatments",
+    )
     prescribing_doctor_name = models.CharField(max_length=255, null=True, blank=True)
     administration_route = models.CharField(max_length=50, null=True, blank=True)
     dosage_instruction = models.CharField(max_length=255)
     interval_minutes = models.IntegerField(null=True, blank=True)
-    specific_times = ArrayField(models.TimeField(), null=True, blank=True) # TIME[] do PG
+    specific_times = ArrayField(models.TimeField(), null=True, blank=True)  # TIME[] do PG
     is_prn = models.BooleanField(default=False)
-    scheduling_mode = models.CharField(max_length=50, choices=SchedulingMode.choices, default=SchedulingMode.HORARIO_FIXO)
+    scheduling_mode = models.CharField(
+        max_length=50, choices=SchedulingMode.choices, default=SchedulingMode.HORARIO_FIXO
+    )
     tolerance_window_minutes = models.IntegerField(default=120)
     start_datetime = models.DateTimeField()
     end_datetime = models.DateTimeField(null=True, blank=True)
@@ -38,8 +58,8 @@ class Treatment(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'treatments'
+        db_table = "treatments"
         indexes = [
-            models.Index(fields=['profile', 'status'], name='idx_treatments_prof_status'),
-            models.Index(fields=['profile'], name='idx_treatments_prof_active', condition=models.Q(status='ATIVO')),
+            models.Index(fields=["profile", "status"], name="idx_treatments_prof_status"),
+            models.Index(fields=["profile"], name="idx_treatments_prof_active", condition=models.Q(status="ATIVO")),
         ]

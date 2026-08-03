@@ -5,7 +5,7 @@ import datetime
 
 
 class TreatmentsScheduleTestCase(BaseTreatmentsTestCase):
-    
+
     def test_treatment_schedule_flow(self):
         """Testa o ciclo de vida do agendamento de uma dose."""
         # Cria o tratamento base
@@ -13,17 +13,17 @@ class TreatmentsScheduleTestCase(BaseTreatmentsTestCase):
             profile=self.profile,
             medication=self.med_b,
             dosage_instruction="1 comprimido ao dia",
-            start_datetime=timezone.now()
+            start_datetime=timezone.now(),
         )
 
         # Cria um agendamento pendente para esse tratamento
         schedule = TreatmentSchedule.objects.create(
             treatment=treatment,
             scheduled_datetime=timezone.now() + datetime.timedelta(hours=2),
-            status=StatusTreatmentSchedules.PENDENTE
+            status=StatusTreatmentSchedules.PENDENTE,
         )
         self.assertEqual(schedule.status, StatusTreatmentSchedules.PENDENTE)
-        self.assertFalse(schedule.treatment.is_prn) # Valida o valor default do treatment associado
+        self.assertFalse(schedule.treatment.is_prn)  # Valida o valor default do treatment associado
 
         # Simula o paciente tomando o medicamento
         schedule.status = StatusTreatmentSchedules.TOMADO

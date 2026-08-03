@@ -11,45 +11,106 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('records', '0001_initial'),
+        ("records", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='SharedLink',
+            name="SharedLink",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('scope', models.CharField(choices=[('PERFIL_EMERGENCIA', 'Perfil de Emergência'), ('DOCUMENTO_UNICO', 'Documento Único'), ('PRONTUARIO_COMPLETO', 'Prontuário Completo')], max_length=50)),
-                ('resource_id', models.UUIDField(blank=True, null=True)),
-                ('access_token', models.CharField(max_length=255, unique=True)),
-                ('expires_at', models.DateTimeField()),
-                ('max_views', models.IntegerField(blank=True, null=True)),
-                ('view_count', models.IntegerField(default=0)),
-                ('revoked_at', models.DateTimeField(blank=True, null=True)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('created_by_user', models.ForeignKey(db_column='created_by_user_id', on_delete=django.db.models.deletion.CASCADE, related_name='created_shared_links', to=settings.AUTH_USER_MODEL)),
-                ('profile', models.ForeignKey(db_column='profile_id', on_delete=django.db.models.deletion.CASCADE, related_name='shared_links', to='records.profile')),
+                ("id", models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                (
+                    "scope",
+                    models.CharField(
+                        choices=[
+                            ("PERFIL_EMERGENCIA", "Perfil de Emergência"),
+                            ("DOCUMENTO_UNICO", "Documento Único"),
+                            ("PRONTUARIO_COMPLETO", "Prontuário Completo"),
+                        ],
+                        max_length=50,
+                    ),
+                ),
+                ("resource_id", models.UUIDField(blank=True, null=True)),
+                ("access_token", models.CharField(max_length=255, unique=True)),
+                ("expires_at", models.DateTimeField()),
+                ("max_views", models.IntegerField(blank=True, null=True)),
+                ("view_count", models.IntegerField(default=0)),
+                ("revoked_at", models.DateTimeField(blank=True, null=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "created_by_user",
+                    models.ForeignKey(
+                        db_column="created_by_user_id",
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="created_shared_links",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "profile",
+                    models.ForeignKey(
+                        db_column="profile_id",
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="shared_links",
+                        to="records.profile",
+                    ),
+                ),
             ],
             options={
-                'db_table': 'shared_links',
+                "db_table": "shared_links",
             },
         ),
         migrations.CreateModel(
-            name='AccessAuditLog',
+            name="AccessAuditLog",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('action', models.CharField(choices=[('VISUALIZACAO', 'Visualização'), ('CRIACAO', 'Criação'), ('EDICAO', 'Edição'), ('EXCLUSAO', 'Exclusão'), ('COMPARTILHAMENTO', 'Compartilhamento')], max_length=50)),
-                ('resource_type', models.CharField(max_length=100)),
-                ('resource_id', models.UUIDField(blank=True, null=True)),
-                ('ip_address', models.CharField(blank=True, max_length=45, null=True)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('acting_user', models.ForeignKey(blank=True, db_column='acting_user_id', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='audit_actions', to=settings.AUTH_USER_MODEL)),
-                ('profile', models.ForeignKey(blank=True, db_column='profile_id', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='audit_logs', to='records.profile')),
+                ("id", models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                (
+                    "action",
+                    models.CharField(
+                        choices=[
+                            ("VISUALIZACAO", "Visualização"),
+                            ("CRIACAO", "Criação"),
+                            ("EDICAO", "Edição"),
+                            ("EXCLUSAO", "Exclusão"),
+                            ("COMPARTILHAMENTO", "Compartilhamento"),
+                        ],
+                        max_length=50,
+                    ),
+                ),
+                ("resource_type", models.CharField(max_length=100)),
+                ("resource_id", models.UUIDField(blank=True, null=True)),
+                ("ip_address", models.CharField(blank=True, max_length=45, null=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "acting_user",
+                    models.ForeignKey(
+                        blank=True,
+                        db_column="acting_user_id",
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="audit_actions",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "profile",
+                    models.ForeignKey(
+                        blank=True,
+                        db_column="profile_id",
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="audit_logs",
+                        to="records.profile",
+                    ),
+                ),
             ],
             options={
-                'db_table': 'access_audit_log',
-                'indexes': [models.Index(fields=['profile'], name='idx_audit_profile'), models.Index(fields=['created_at'], name='idx_audit_created_at')],
+                "db_table": "access_audit_log",
+                "indexes": [
+                    models.Index(fields=["profile"], name="idx_audit_profile"),
+                    models.Index(fields=["created_at"], name="idx_audit_created_at"),
+                ],
             },
         ),
     ]

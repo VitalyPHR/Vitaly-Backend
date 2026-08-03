@@ -4,14 +4,12 @@ from apps.emergency.selectors.emergency_profile_selector import get_emergency_pr
 from apps.emergency.selectors.emergency_contact_selector import get_profile_emergency_contacts
 from apps.emergency.selectors.sos_events_log_selector import get_active_sos_events
 
+
 class EmergencySelectorsTestCase(BaseEmergencyTestCase):
 
     def test_get_emergency_profile_by_token(self):
         """Testa a busca de perfil de emergência pelo token público."""
-        ep = EmergencyProfile.objects.create(
-            profile=self.profile_titular,
-            public_token="token_qr_abc_123"
-        )
+        ep = EmergencyProfile.objects.create(profile=self.profile_titular, public_token="token_qr_abc_123")
 
         found = get_emergency_profile_by_token("token_qr_abc_123")
         self.assertEqual(found, ep)
@@ -32,10 +30,7 @@ class EmergencySelectorsTestCase(BaseEmergencyTestCase):
 
     def test_get_active_sos_events(self):
         """Testa a filtragem apenas de eventos SOS que continuam ativos."""
-        sos = SosEventsLog.objects.create(
-            profile=self.profile_titular,
-            trigger_source=TriggerSource.APP_BUTTON
-        )
+        sos = SosEventsLog.objects.create(profile=self.profile_titular, trigger_source=TriggerSource.APP_BUTTON)
 
         active_events = get_active_sos_events(self.profile_titular)
         self.assertEqual(active_events.count(), 1)

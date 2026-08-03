@@ -3,20 +3,22 @@ from django.db import models
 
 
 class BloodTypes(models.TextChoices):
-    AP = 'A+', 'A+'
-    AM = 'A-', 'A-'
-    BP = 'B+', 'B+'
-    BM = 'B-', 'B-'
-    ABP = 'AB+', 'AB+'
-    ABM = 'AB-', 'AB-'
-    OP = 'O+', 'O+'
-    OM = 'O-', 'O-'
-    DESCONHECIDO = 'DESCONHECIDO', 'Desconhecido'
+    AP = "A+", "A+"
+    AM = "A-", "A-"
+    BP = "B+", "B+"
+    BM = "B-", "B-"
+    ABP = "AB+", "AB+"
+    ABM = "AB-", "AB-"
+    OP = "O+", "O+"
+    OM = "O-", "O-"
+    DESCONHECIDO = "DESCONHECIDO", "Desconhecido"
 
-    
+
 class EmergencyProfile(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    profile = models.OneToOneField('records.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='emergency_profile')
+    profile = models.OneToOneField(
+        "records.Profile", on_delete=models.CASCADE, db_column="profile_id", related_name="emergency_profile"
+    )
     public_token = models.CharField(max_length=255, unique=True)
     blood_type = models.CharField(max_length=20, choices=BloodTypes.choices, null=True, blank=True)
     weight_kg = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
@@ -29,7 +31,5 @@ class EmergencyProfile(models.Model):
     last_updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'emergency_profiles'
-        indexes = [
-            models.Index(fields=['public_token'], name='idx_emerg_public_token')
-        ]
+        db_table = "emergency_profiles"
+        indexes = [models.Index(fields=["public_token"], name="idx_emerg_public_token")]

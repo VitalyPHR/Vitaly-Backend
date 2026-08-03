@@ -4,8 +4,15 @@ from django.db import models
 
 class LabResult(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    profile = models.ForeignKey('Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='lab_results')
-    source_document = models.ForeignKey('MedicalDocument', on_delete=models.SET_NULL, null=True, blank=True, db_column='source_document_id', related_name='lab_results')
+    profile = models.ForeignKey("Profile", on_delete=models.CASCADE, db_column="profile_id", related_name="lab_results")
+    source_document = models.ForeignKey(
+        "MedicalDocument",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="source_document_id",
+        related_name="lab_results",
+    )
     test_name = models.CharField(max_length=255)
     result_value = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
     result_unit = models.CharField(max_length=50, null=True, blank=True)
@@ -15,7 +22,5 @@ class LabResult(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'lab_results'
-        indexes = [
-            models.Index(fields=['profile', 'test_name', 'collected_at'], name='idx_lab_results_profile_test')
-        ]
+        db_table = "lab_results"
+        indexes = [models.Index(fields=["profile", "test_name", "collected_at"], name="idx_lab_results_profile_test")]

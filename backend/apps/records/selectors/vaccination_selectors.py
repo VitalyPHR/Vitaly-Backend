@@ -7,4 +7,4 @@ from apps.records.models import (
 
 def get_profile_vaccinations(profile: Profile) -> QuerySet[VaccinationRecord]:
     """Retorna a carteira de vacinação do perfil."""
-    return VaccinationRecord.objects.filter(profile=profile).order_by('-administered_at')
+    return VaccinationRecord.objects.filter(profile=profile).order_by("-administered_at")

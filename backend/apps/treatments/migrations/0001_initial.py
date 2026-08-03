@@ -13,94 +13,206 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('records', '0001_initial'),
+        ("records", "0001_initial"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='MedicationsCatalog',
+            name="MedicationsCatalog",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('commercial_name', models.CharField(max_length=255)),
-                ('active_principle', models.CharField(max_length=255)),
-                ('package_insert_text', models.TextField(blank=True, null=True)),
+                ("id", models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ("commercial_name", models.CharField(max_length=255)),
+                ("active_principle", models.CharField(max_length=255)),
+                ("package_insert_text", models.TextField(blank=True, null=True)),
             ],
             options={
-                'db_table': 'medications_catalog',
+                "db_table": "medications_catalog",
             },
         ),
         migrations.CreateModel(
-            name='Treatment',
+            name="Treatment",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('custom_medication_name', models.CharField(blank=True, max_length=255, null=True)),
-                ('prescribing_doctor_name', models.CharField(blank=True, max_length=255, null=True)),
-                ('administration_route', models.CharField(blank=True, max_length=50, null=True)),
-                ('dosage_instruction', models.CharField(max_length=255)),
-                ('interval_minutes', models.IntegerField(blank=True, null=True)),
-                ('specific_times', django.contrib.postgres.fields.ArrayField(base_field=models.TimeField(), blank=True, null=True, size=None)),
-                ('is_prn', models.BooleanField(default=False)),
-                ('scheduling_mode', models.CharField(choices=[('HORARIO_FIXO', 'Horário Fixo'), ('A_PARTIR_ULTIMA_DOSE', 'A Partir da Última Dose')], default='HORARIO_FIXO', max_length=50)),
-                ('tolerance_window_minutes', models.IntegerField(default=120)),
-                ('start_datetime', models.DateTimeField()),
-                ('end_datetime', models.DateTimeField(blank=True, null=True)),
-                ('inventory_total_units', models.IntegerField(blank=True, null=True)),
-                ('inventory_remaining_units', models.IntegerField(blank=True, null=True)),
-                ('units_per_dose', models.DecimalField(decimal_places=2, default=1.0, max_digits=6)),
-                ('inventory_alert_threshold', models.IntegerField(blank=True, null=True)),
-                ('status', models.CharField(choices=[('ATIVO', 'Ativo'), ('PAUSADO', 'Pausado'), ('CONCLUIDO', 'Concluído')], default='ATIVO', max_length=50)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('medication', models.ForeignKey(blank=True, db_column='medication_id', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='treatments', to='treatments.medicationscatalog')),
-                ('profile', models.ForeignKey(db_column='profile_id', on_delete=django.db.models.deletion.CASCADE, related_name='treatments', to='records.profile')),
-                ('source_document', models.ForeignKey(blank=True, db_column='source_document_id', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='treatments', to='records.medicaldocument')),
+                ("id", models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ("custom_medication_name", models.CharField(blank=True, max_length=255, null=True)),
+                ("prescribing_doctor_name", models.CharField(blank=True, max_length=255, null=True)),
+                ("administration_route", models.CharField(blank=True, max_length=50, null=True)),
+                ("dosage_instruction", models.CharField(max_length=255)),
+                ("interval_minutes", models.IntegerField(blank=True, null=True)),
+                (
+                    "specific_times",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.TimeField(), blank=True, null=True, size=None
+                    ),
+                ),
+                ("is_prn", models.BooleanField(default=False)),
+                (
+                    "scheduling_mode",
+                    models.CharField(
+                        choices=[("HORARIO_FIXO", "Horário Fixo"), ("A_PARTIR_ULTIMA_DOSE", "A Partir da Última Dose")],
+                        default="HORARIO_FIXO",
+                        max_length=50,
+                    ),
+                ),
+                ("tolerance_window_minutes", models.IntegerField(default=120)),
+                ("start_datetime", models.DateTimeField()),
+                ("end_datetime", models.DateTimeField(blank=True, null=True)),
+                ("inventory_total_units", models.IntegerField(blank=True, null=True)),
+                ("inventory_remaining_units", models.IntegerField(blank=True, null=True)),
+                ("units_per_dose", models.DecimalField(decimal_places=2, default=1.0, max_digits=6)),
+                ("inventory_alert_threshold", models.IntegerField(blank=True, null=True)),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[("ATIVO", "Ativo"), ("PAUSADO", "Pausado"), ("CONCLUIDO", "Concluído")],
+                        default="ATIVO",
+                        max_length=50,
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "medication",
+                    models.ForeignKey(
+                        blank=True,
+                        db_column="medication_id",
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="treatments",
+                        to="treatments.medicationscatalog",
+                    ),
+                ),
+                (
+                    "profile",
+                    models.ForeignKey(
+                        db_column="profile_id",
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="treatments",
+                        to="records.profile",
+                    ),
+                ),
+                (
+                    "source_document",
+                    models.ForeignKey(
+                        blank=True,
+                        db_column="source_document_id",
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="treatments",
+                        to="records.medicaldocument",
+                    ),
+                ),
             ],
             options={
-                'db_table': 'treatments',
+                "db_table": "treatments",
             },
         ),
         migrations.CreateModel(
-            name='MedicationInteraction',
+            name="MedicationInteraction",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('severity', models.CharField(choices=[('LEVE', 'Leve'), ('MODERADA', 'Moderada'), ('GRAVE', 'Grave')], max_length=50)),
-                ('description', models.TextField(blank=True, null=True)),
-                ('medication_a', models.ForeignKey(db_column='medication_a_id', on_delete=django.db.models.deletion.CASCADE, related_name='interactions_as_a', to='treatments.medicationscatalog')),
-                ('medication_b', models.ForeignKey(db_column='medication_b_id', on_delete=django.db.models.deletion.CASCADE, related_name='interactions_as_b', to='treatments.medicationscatalog')),
+                ("id", models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                (
+                    "severity",
+                    models.CharField(
+                        choices=[("LEVE", "Leve"), ("MODERADA", "Moderada"), ("GRAVE", "Grave")], max_length=50
+                    ),
+                ),
+                ("description", models.TextField(blank=True, null=True)),
+                (
+                    "medication_a",
+                    models.ForeignKey(
+                        db_column="medication_a_id",
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="interactions_as_a",
+                        to="treatments.medicationscatalog",
+                    ),
+                ),
+                (
+                    "medication_b",
+                    models.ForeignKey(
+                        db_column="medication_b_id",
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="interactions_as_b",
+                        to="treatments.medicationscatalog",
+                    ),
+                ),
             ],
             options={
-                'db_table': 'medication_interactions',
+                "db_table": "medication_interactions",
             },
         ),
         migrations.CreateModel(
-            name='TreatmentSchedule',
+            name="TreatmentSchedule",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('scheduled_datetime', models.DateTimeField()),
-                ('taken_datetime', models.DateTimeField(blank=True, null=True)),
-                ('status', models.CharField(choices=[('PENDENTE', 'Pendente'), ('TOMADO', 'Tomado'), ('ATRASADO', 'Atrasado'), ('FALHADO', 'Falhado')], default='PENDENTE', max_length=50)),
-                ('administered_by_user', models.ForeignKey(blank=True, db_column='administered_by_user_id', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='administered_schedules', to=settings.AUTH_USER_MODEL)),
-                ('treatment', models.ForeignKey(db_column='treatment_id', on_delete=django.db.models.deletion.CASCADE, related_name='schedules', to='treatments.treatment')),
+                ("id", models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ("scheduled_datetime", models.DateTimeField()),
+                ("taken_datetime", models.DateTimeField(blank=True, null=True)),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("PENDENTE", "Pendente"),
+                            ("TOMADO", "Tomado"),
+                            ("ATRASADO", "Atrasado"),
+                            ("FALHADO", "Falhado"),
+                        ],
+                        default="PENDENTE",
+                        max_length=50,
+                    ),
+                ),
+                (
+                    "administered_by_user",
+                    models.ForeignKey(
+                        blank=True,
+                        db_column="administered_by_user_id",
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="administered_schedules",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "treatment",
+                    models.ForeignKey(
+                        db_column="treatment_id",
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="schedules",
+                        to="treatments.treatment",
+                    ),
+                ),
             ],
             options={
-                'db_table': 'treatment_schedules',
-                'indexes': [models.Index(fields=['treatment', 'status', 'scheduled_datetime'], name='idx_sched_treat_stat_time'), models.Index(condition=models.Q(('status', 'PENDENTE')), fields=['scheduled_datetime'], name='idx_sched_scheduled_time')],
+                "db_table": "treatment_schedules",
+                "indexes": [
+                    models.Index(
+                        fields=["treatment", "status", "scheduled_datetime"], name="idx_sched_treat_stat_time"
+                    ),
+                    models.Index(
+                        condition=models.Q(("status", "PENDENTE")),
+                        fields=["scheduled_datetime"],
+                        name="idx_sched_scheduled_time",
+                    ),
+                ],
             },
         ),
         migrations.AddIndex(
-            model_name='treatment',
-            index=models.Index(fields=['profile', 'status'], name='idx_treatments_prof_status'),
+            model_name="treatment",
+            index=models.Index(fields=["profile", "status"], name="idx_treatments_prof_status"),
         ),
         migrations.AddIndex(
-            model_name='treatment',
-            index=models.Index(condition=models.Q(('status', 'ATIVO')), fields=['profile'], name='idx_treatments_prof_active'),
+            model_name="treatment",
+            index=models.Index(
+                condition=models.Q(("status", "ATIVO")), fields=["profile"], name="idx_treatments_prof_active"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='medicationinteraction',
-            constraint=models.CheckConstraint(check=models.Q(('medication_a', models.F('medication_b')), _negated=True), name='check_medication_not_equal'),
+            model_name="medicationinteraction",
+            constraint=models.CheckConstraint(
+                check=models.Q(("medication_a", models.F("medication_b")), _negated=True),
+                name="check_medication_not_equal",
+            ),
         ),
         migrations.AlterUniqueTogether(
-            name='medicationinteraction',
-            unique_together={('medication_a', 'medication_b')},
+            name="medicationinteraction",
+            unique_together={("medication_a", "medication_b")},
         ),
     ]

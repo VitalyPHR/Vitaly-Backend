@@ -14,10 +14,7 @@ class LabResultModelTest(BaseRecordsTestCase):
             test_name="Glicose",
             result_value=95.5,
             result_unit="mg/dL",
-            collected_at=datetime.date.today()
+            collected_at=datetime.date.today(),
         )
 
-        self.assertEqual(
-            float(result.result_value),
-            95.5
-        )
+        self.assertEqual(float(result.result_value), 95.5)

@@ -20,7 +20,7 @@ class SharingServicesTestCase(BaseSharingTestCase):
             created_by_user=self.user,
             scope=SharedLinkScope.PRONTUARIO_COMPLETO,
             expires_at=expires,
-            ip_address="10.0.0.1"
+            ip_address="10.0.0.1",
         )
 
         self.assertIsNotNone(link.access_token)
@@ -39,7 +39,7 @@ class SharingServicesTestCase(BaseSharingTestCase):
             created_by_user=self.user,
             scope=SharedLinkScope.DOCUMENTO_UNICO,
             expires_at=expires,
-            max_views=2
+            max_views=2,
         )
 
         # Consome 1ª visualização
@@ -62,10 +62,7 @@ class SharingServicesTestCase(BaseSharingTestCase):
         """Testa a revogação manual de um link de compartilhamento."""
         expires = timezone.now() + datetime.timedelta(hours=5)
         link = create_shared_link(
-            profile=self.profile,
-            created_by_user=self.user,
-            scope=SharedLinkScope.PERFIL_EMERGENCIA,
-            expires_at=expires
+            profile=self.profile, created_by_user=self.user, scope=SharedLinkScope.PERFIL_EMERGENCIA, expires_at=expires
         )
 
         revoked_link = revoke_shared_link(shared_link=link, revoked_by_user=self.user)

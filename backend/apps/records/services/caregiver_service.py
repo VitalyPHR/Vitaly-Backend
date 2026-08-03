@@ -17,10 +17,10 @@ def invite_caregiver(
         caregiver_user=caregiver_user,
         dependent_profile=dependent_profile,
         defaults={
-            'permission_level': permission_level,
-            'status': StatusCaregiver.PENDENTE,
-            'invite_token': str(uuid.uuid4()),
-        }
+            "permission_level": permission_level,
+            "status": StatusCaregiver.PENDENTE,
+            "invite_token": str(uuid.uuid4()),
+        },
     )
 
     if not created and link.status == StatusCaregiver.REVOGADO:

@@ -11,10 +11,7 @@ class RecordServicesTestCase(BaseRecordsTestCase):
 
     def test_invite_caregiver_creates_pending_link(self):
         """Testa a criação de um convite para cuidador via serviço."""
-        link = invite_caregiver(
-            dependent_profile=self.profile,
-            caregiver_user=self.user_caregiver
-        )
+        link = invite_caregiver(dependent_profile=self.profile, caregiver_user=self.user_caregiver)
 
         self.assertEqual(link.status, StatusCaregiver.PENDENTE)
         self.assertEqual(link.caregiver_user, self.user_caregiver)
@@ -31,7 +28,7 @@ class RecordServicesTestCase(BaseRecordsTestCase):
             uploaded_by_user=self.user_owner,
             document_type=DocumentTypes.EXAME_LABORATORIAL,
             title="Exame 1",
-            raw_file=uploaded_file1
+            raw_file=uploaded_file1,
         )
         self.assertIsNotNone(doc1.id)
 
@@ -42,5 +39,5 @@ class RecordServicesTestCase(BaseRecordsTestCase):
                 uploaded_by_user=self.user_owner,
                 document_type=DocumentTypes.EXAME_LABORATORIAL,
                 title="Exame Duplicado",
-                raw_file=uploaded_file2
+                raw_file=uploaded_file2,
             )

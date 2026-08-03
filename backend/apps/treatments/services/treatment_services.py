@@ -21,10 +21,10 @@ def create_treatment(
     medication: Optional[MedicationsCatalog] = None,
     custom_medication_name: Optional[str] = None,
     inventory_total_units: Optional[int] = None,
-    units_per_dose: Decimal = Decimal('1.00'),
+    units_per_dose: Decimal = Decimal("1.00"),
     inventory_alert_threshold: Optional[int] = None,
     end_datetime=None,
-    scheduling_mode: str = 'HORARIO_FIXO',
+    scheduling_mode: str = "HORARIO_FIXO",
 ) -> Treatment:
     """Cria um novo tratamento para o perfil."""
     if not medication and not custom_medication_name:
@@ -44,17 +44,13 @@ def create_treatment(
         units_per_dose=units_per_dose,
         inventory_alert_threshold=inventory_alert_threshold,
         scheduling_mode=scheduling_mode,
-        status=StatusTreatments.ATIVO
+        status=StatusTreatments.ATIVO,
     )
     return treatment
 
 
 @transaction.atomic
-def mark_schedule_as_taken(
-    schedule: TreatmentSchedule,
-    administered_by_user,
-    taken_datetime=None
-) -> TreatmentSchedule:
+def mark_schedule_as_taken(schedule: TreatmentSchedule, administered_by_user, taken_datetime=None) -> TreatmentSchedule:
     """
     1. Marca o agendamento da dose como TOMADO.
     2. Abate as unidades consumidas do estoque (inventory_remaining_units) do tratamento.
@@ -74,6 +70,6 @@ def mark_schedule_as_taken(
         doses_units = int(treatment.units_per_dose)
         new_remaining = max(0, treatment.inventory_remaining_units - doses_units)
         treatment.inventory_remaining_units = new_remaining
-        treatment.save(update_fields=['inventory_remaining_units', 'updated_at'])
+        treatment.save(update_fields=["inventory_remaining_units", "updated_at"])
 
     return schedule

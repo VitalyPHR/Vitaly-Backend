@@ -16,25 +16,15 @@ class CaregiverModelTest(BaseRecordsTestCase):
         link = CaregiverLink.objects.create(
             caregiver_user=self.user_caregiver,
             dependent_profile=self.profile,
-            permission_level=CaregiverPermissionLevel.VISUALIZACAO
+            permission_level=CaregiverPermissionLevel.VISUALIZACAO,
         )
 
-        self.assertEqual(
-            link.status,
-            StatusCaregiver.PENDENTE
-        )
-
+        self.assertEqual(link.status, StatusCaregiver.PENDENTE)
 
     def test_unique_relationship(self):
 
-        CaregiverLink.objects.create(
-            caregiver_user=self.user_caregiver,
-            dependent_profile=self.profile
-        )
+        CaregiverLink.objects.create(caregiver_user=self.user_caregiver, dependent_profile=self.profile)
 
         with self.assertRaises(IntegrityError):
 
-            CaregiverLink.objects.create(
-                caregiver_user=self.user_caregiver,
-                dependent_profile=self.profile
-            )
+            CaregiverLink.objects.create(caregiver_user=self.user_caregiver, dependent_profile=self.profile)

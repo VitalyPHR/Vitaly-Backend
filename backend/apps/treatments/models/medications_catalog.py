@@ -9,4 +9,4 @@ class MedicationsCatalog(models.Model):
     package_insert_text = models.TextField(null=True, blank=True)
 
     class Meta:
-        db_table = 'medications_catalog'
+        db_table = "medications_catalog"

@@ -14,7 +14,7 @@ class IsSharedLinkOwnerOrCaregiver(permissions.BasePermission):
         if not request.user or not request.user.is_authenticated:
             return False
 
-        profile = getattr(obj, 'profile', None)
+        profile = getattr(obj, "profile", None)
         if not profile:
             return False
 
@@ -24,9 +24,7 @@ class IsSharedLinkOwnerOrCaregiver(permissions.BasePermission):
 
         # 2. Cuidador com status ATIVO
         return CaregiverLink.objects.filter(
-            dependent_profile=profile,
-            caregiver_user=request.user,
-            status=StatusCaregiver.ATIVO
+            dependent_profile=profile, caregiver_user=request.user, status=StatusCaregiver.ATIVO
         ).exists()
 
 

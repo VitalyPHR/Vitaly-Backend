@@ -5,7 +5,7 @@ from apps.records.models import CaregiverLink, StatusCaregiver
 
 def _extract_profile_from_object(obj):
     """Auxiliar para extrair o perfil independente da entidade de emergência."""
-    if hasattr(obj, 'profile'):
+    if hasattr(obj, "profile"):
         return obj.profile
     if isinstance(obj, EmergencyContact):
         return obj.profile
@@ -33,9 +33,7 @@ class IsEmergencyProfileOwnerOrCaregiver(permissions.BasePermission):
 
         # 2. É um cuidador ativo
         return CaregiverLink.objects.filter(
-            dependent_profile=profile,
-            caregiver_user=request.user,
-            status=StatusCaregiver.ATIVO
+            dependent_profile=profile, caregiver_user=request.user, status=StatusCaregiver.ATIVO
         ).exists()
 
 

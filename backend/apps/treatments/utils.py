@@ -7,6 +7,6 @@ def _extract_profile_from_object(obj):
         return obj.profile
     if isinstance(obj, TreatmentSchedule):
         return obj.treatment.profile
-    if hasattr(obj, 'profile'):
+    if hasattr(obj, "profile"):
         return obj.profile
     return None

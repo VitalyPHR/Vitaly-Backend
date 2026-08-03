@@ -4,6 +4,7 @@ from apps.records.models import Allergy, AllergySeverity, CaregiverLink, StatusC
 from apps.records.selectors.profile_selectors import get_user_accessible_profiles
 from apps.records.selectors.allergy_selectors import get_profile_allergies
 
+
 class RecordSelectorsTestCase(BaseRecordsTestCase):
 
     def test_get_user_accessible_profiles(self):
@@ -18,9 +19,7 @@ class RecordSelectorsTestCase(BaseRecordsTestCase):
 
         # Ativa vínculo de cuidador
         CaregiverLink.objects.create(
-            caregiver_user=self.user_caregiver,
-            dependent_profile=self.profile,
-            status=StatusCaregiver.ATIVO
+            caregiver_user=self.user_caregiver, dependent_profile=self.profile, status=StatusCaregiver.ATIVO
         )
 
         # Agora deve retornar no selector do cuidador
@@ -29,11 +28,7 @@ class RecordSelectorsTestCase(BaseRecordsTestCase):
 
     def test_get_profile_allergies(self):
         """Testa a listagem e ordenação de alergias do perfil."""
-        Allergy.objects.create(
-            profile=self.profile,
-            allergen_name="Pencilina",
-            severity=AllergySeverity.GRAVE
-        )
+        Allergy.objects.create(profile=self.profile, allergen_name="Pencilina", severity=AllergySeverity.GRAVE)
 
         allergies = get_profile_allergies(self.profile)
         self.assertEqual(allergies.count(), 1)

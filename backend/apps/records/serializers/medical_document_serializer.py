@@ -9,9 +9,17 @@ class MedicalDocumentUploadSerializer(serializers.ModelSerializer):
     class Meta:
         model = MedicalDocument
         fields = [
-            'id', 'profile', 'document_type', 'title', 
-            'file', 'storage_url', 'document_date', 
-            'issuing_doctor_name', 'issuing_institution',
-            'is_processed_by_ai', 'processed_status', 'uploaded_at'
+            "id",
+            "profile",
+            "document_type",
+            "title",
+            "file",
+            "storage_url",
+            "document_date",
+            "issuing_doctor_name",
+            "issuing_institution",
+            "is_processed_by_ai",
+            "processed_status",
+            "uploaded_at",
         ]
-        read_only_fields = ['id', 'uploaded_by_user', 'is_processed_by_ai', 'processed_status', 'uploaded_at']
+        read_only_fields = ["id", "uploaded_by_user", "is_processed_by_ai", "processed_status", "uploaded_at"]

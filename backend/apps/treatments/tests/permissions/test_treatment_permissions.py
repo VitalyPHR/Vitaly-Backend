@@ -21,12 +21,9 @@ class TreatmentPermissionsTestCase(BaseTreatmentsTestCase):
             profile=self.profile,
             medication=self.med_a,
             dosage_instruction="1 comprimido",
-            start_datetime=timezone.now()
+            start_datetime=timezone.now(),
         )
-        self.schedule = TreatmentSchedule.objects.create(
-            treatment=self.treatment,
-            scheduled_datetime=timezone.now()
-        )
+        self.schedule = TreatmentSchedule.objects.create(treatment=self.treatment, scheduled_datetime=timezone.now())
 
     def test_owner_has_permission(self):
         """O titular do perfil possui permissão sobre o tratamento e agenda."""
@@ -38,9 +35,7 @@ class TreatmentPermissionsTestCase(BaseTreatmentsTestCase):
     def test_active_caregiver_has_permission(self):
         """Um cuidador com vínculo ATIVO possui permissão."""
         CaregiverLink.objects.create(
-            dependent_profile=self.profile,
-            caregiver_user=self.caregiver_user,
-            status=StatusCaregiver.ATIVO
+            dependent_profile=self.profile, caregiver_user=self.caregiver_user, status=StatusCaregiver.ATIVO
         )
 
         request = Mock()

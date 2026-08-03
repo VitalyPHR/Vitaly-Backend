@@ -19,7 +19,7 @@ class SharingPermissionsTestCase(BaseSharingTestCase):
             scope=SharedLinkScope.DOCUMENTO_UNICO,
             access_token="token_teste_perm",
             expires_at=timezone.now() + datetime.timedelta(hours=1),
-            max_views=5
+            max_views=5,
         )
 
     def test_owner_permission_granted(self):

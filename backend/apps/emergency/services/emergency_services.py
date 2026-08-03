@@ -34,8 +34,7 @@ def create_or_update_emergency_profile(
 ) -> EmergencyProfile:
     """Cria ou atualiza a Ficha de Emergência do perfil de forma atômica."""
     emergency_profile, created = EmergencyProfile.objects.get_or_create(
-        profile=profile,
-        defaults={'public_token': generate_unique_public_token()}
+        profile=profile, defaults={"public_token": generate_unique_public_token()}
     )
 
     emergency_profile.blood_type = blood_type
@@ -70,15 +69,12 @@ def trigger_sos_alert(
         latitude=latitude,
         longitude=longitude,
         accuracy_meters=accuracy_meters,
-        status=StatusSosEvents.ALERTA_DISPARADO
+        status=StatusSosEvents.ALERTA_DISPARADO,
     )
 
     contacts = EmergencyContact.objects.filter(profile=profile)
-    notifications = [
-        SosNotification(sos_event=sos_event, emergency_contact=contact)
-        for contact in contacts
-    ]
-    
+    notifications = [SosNotification(sos_event=sos_event, emergency_contact=contact) for contact in contacts]
+
     if notifications:
         SosNotification.objects.bulk_create(notifications)
 
@@ -86,9 +82,7 @@ def trigger_sos_alert(
 
 
 def resolve_sos_alert(
-    sos_event: SosEventsLog,
-    resolved_by_user,
-    new_status: str = StatusSosEvents.RESOLVIDO
+    sos_event: SosEventsLog, resolved_by_user, new_status: str = StatusSosEvents.RESOLVIDO
 ) -> SosEventsLog:
     """Atualiza o evento SOS para resolvido ou falso alarme com o usuário responsável."""
     sos_event.status = new_status

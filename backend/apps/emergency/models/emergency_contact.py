@@ -4,7 +4,9 @@ from django.db import models
 
 class EmergencyContact(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    profile = models.ForeignKey('records.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='emergency_contacts')
+    profile = models.ForeignKey(
+        "records.Profile", on_delete=models.CASCADE, db_column="profile_id", related_name="emergency_contacts"
+    )
     contact_name = models.CharField(max_length=255)
     phone_number = models.CharField(max_length=20)
     phone_secondary = models.CharField(max_length=20, null=True, blank=True)
@@ -14,4 +16,4 @@ class EmergencyContact(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'emergency_contacts'
+        db_table = "emergency_contacts"

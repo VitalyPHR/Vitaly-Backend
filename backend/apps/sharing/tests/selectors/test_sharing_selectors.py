@@ -20,7 +20,7 @@ class SharingSelectorsTestCase(BaseSharingTestCase):
             created_by_user=self.user,
             scope=SharedLinkScope.PRONTUARIO_COMPLETO,
             access_token="token_valido_123",
-            expires_at=expires
+            expires_at=expires,
         )
 
         result = get_valid_shared_link_by_token("token_valido_123")
@@ -34,7 +34,7 @@ class SharingSelectorsTestCase(BaseSharingTestCase):
             created_by_user=self.user,
             scope=SharedLinkScope.DOCUMENTO_UNICO,
             access_token="token_expirado",
-            expires_at=expired_time
+            expires_at=expired_time,
         )
 
         self.assertIsNone(get_valid_shared_link_by_token("token_expirado"))
@@ -42,10 +42,7 @@ class SharingSelectorsTestCase(BaseSharingTestCase):
     def test_get_profile_audit_logs(self):
         """Testa a listagem ordenada de logs de auditoria de um perfil."""
         log_access_audit(
-            acting_user=self.user,
-            profile=self.profile,
-            action=AuditAction.VISUALIZACAO,
-            resource_type="Document"
+            acting_user=self.user, profile=self.profile, action=AuditAction.VISUALIZACAO, resource_type="Document"
         )
 
         logs = get_profile_audit_logs(self.profile)

@@ -6,17 +6,17 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('records', '0001_initial'),
+        ("records", "0001_initial"),
     ]
 
     operations = [
         migrations.RemoveField(
-            model_name='medicaldocument',
-            name='storage_url',
+            model_name="medicaldocument",
+            name="storage_url",
         ),
         migrations.AddField(
-            model_name='medicaldocument',
-            name='file',
-            field=models.FileField(blank=True, null=True, upload_to='medical_docs/%Y/%m/'),
+            model_name="medicaldocument",
+            name="file",
+            field=models.FileField(blank=True, null=True, upload_to="medical_docs/%Y/%m/"),
         ),
     ]

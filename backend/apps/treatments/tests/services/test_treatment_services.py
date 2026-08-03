@@ -16,9 +16,7 @@ class TreatmentServicesTestCase(BaseTreatmentsTestCase):
         """Garante que a criação sem medicamento ou nome customizado lance exceção."""
         with self.assertRaises(ValidationError):
             create_treatment(
-                profile=self.profile,
-                dosage_instruction="Tomar sem nome de med",
-                start_datetime=timezone.now()
+                profile=self.profile, dosage_instruction="Tomar sem nome de med", start_datetime=timezone.now()
             )
 
     def test_mark_schedule_as_taken_and_deduct_inventory(self):
@@ -29,20 +27,15 @@ class TreatmentServicesTestCase(BaseTreatmentsTestCase):
             dosage_instruction="1 comprimido",
             start_datetime=timezone.now(),
             inventory_total_units=30,
-            units_per_dose=Decimal('1.00')
+            units_per_dose=Decimal("1.00"),
         )
 
         schedule = TreatmentSchedule.objects.create(
-            treatment=treatment,
-            scheduled_datetime=timezone.now(),
-            status=StatusTreatmentSchedules.PENDENTE
+            treatment=treatment, scheduled_datetime=timezone.now(), status=StatusTreatmentSchedules.PENDENTE
         )
 
         # Executa o serviço
-        updated_schedule = mark_schedule_as_taken(
-            schedule=schedule,
-            administered_by_user=self.user
-        )
+        updated_schedule = mark_schedule_as_taken(schedule=schedule, administered_by_user=self.user)
 
         self.assertEqual(updated_schedule.status, StatusTreatmentSchedules.TOMADO)
         self.assertEqual(updated_schedule.administered_by_user, self.user)

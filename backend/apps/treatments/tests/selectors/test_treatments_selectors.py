@@ -25,7 +25,7 @@ class TreatmentSelectorsTestCase(BaseTreatmentsTestCase):
             medication=self.med_a,
             dosage_instruction="1 comprimido de 12/12h",
             start_datetime=timezone.now(),
-            status=StatusTreatments.ATIVO
+            status=StatusTreatments.ATIVO,
         )
 
     def test_get_active_treatments_for_profile(self):
@@ -36,7 +36,7 @@ class TreatmentSelectorsTestCase(BaseTreatmentsTestCase):
             medication=self.med_b,
             dosage_instruction="1 comprimido",
             start_datetime=timezone.now(),
-            status=StatusTreatments.CONCLUIDO
+            status=StatusTreatments.CONCLUIDO,
         )
 
         active_treatments = get_active_treatments_for_profile(self.profile)
@@ -48,7 +48,7 @@ class TreatmentSelectorsTestCase(BaseTreatmentsTestCase):
         sched = TreatmentSchedule.objects.create(
             treatment=self.treatment,
             scheduled_datetime=timezone.now() + datetime.timedelta(hours=1),
-            status=StatusTreatmentSchedules.PENDENTE
+            status=StatusTreatmentSchedules.PENDENTE,
         )
 
         pending = get_pending_schedules_for_profile(self.profile)
@@ -61,7 +61,7 @@ class TreatmentSelectorsTestCase(BaseTreatmentsTestCase):
             medication_a=self.med_a,
             medication_b=self.med_b,
             severity=InteractionSeverity.GRAVE,
-            description="Interação perigosa"
+            description="Interação perigosa",
         )
 
         interactions = check_medication_interactions([str(self.med_a.id), str(self.med_b.id)])

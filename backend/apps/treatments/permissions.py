@@ -3,6 +3,7 @@ from apps.records.models import CaregiverLink, StatusCaregiver
 from apps.treatments.models import Treatment, TreatmentSchedule
 from .utils import _extract_profile_from_object
 
+
 class IsTreatmentOwnerOrCaregiver(permissions.BasePermission):
     """
     Garante acesso aos Tratamentos e Agendamentos apenas para:
@@ -24,9 +25,7 @@ class IsTreatmentOwnerOrCaregiver(permissions.BasePermission):
 
         # 2. É um cuidador ativo
         return CaregiverLink.objects.filter(
-            dependent_profile=profile,
-            caregiver_user=request.user,
-            status=StatusCaregiver.ATIVO
+            dependent_profile=profile, caregiver_user=request.user, status=StatusCaregiver.ATIVO
         ).exists()
 
 
