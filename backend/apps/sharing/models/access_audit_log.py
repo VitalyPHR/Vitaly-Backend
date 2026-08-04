@@ -9,6 +9,9 @@ class AuditAction(models.TextChoices):
     EDICAO = 'EDICAO', 'Edição'
     EXCLUSAO = 'EXCLUSAO', 'Exclusão'
     COMPARTILHAMENTO = 'COMPARTILHAMENTO', 'Compartilhamento'
+    LOGIN = 'LOGIN', 'Login'          # Adicione se quiser
+    LOGOUT = 'LOGOUT', 'Logout'       # Adicione se quiser
+    REGISTRO = 'REGISTRO', 'Registro'
 
 class AccessAuditLog(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
