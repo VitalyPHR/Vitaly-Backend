@@ -1,10 +1,3 @@
-from .profile import (
-    Profile,
-    ProfileTypes,
-    ViewModePreferences,
-    GenderBiologic,
-)
-
 from .caregiver import (
     CaregiverLink,
     CaregiverPermissionLevel,

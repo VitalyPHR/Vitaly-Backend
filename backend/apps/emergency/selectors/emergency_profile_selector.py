@@ -6,7 +6,7 @@ from apps.emergency.models import (
     SosEventsLog,
     StatusSosEvents,
 )
-from apps.records.models import Profile
+from apps.users.models import Profile
 
 
 def get_emergency_profile_by_token(public_token: str) -> Optional[EmergencyProfile]:

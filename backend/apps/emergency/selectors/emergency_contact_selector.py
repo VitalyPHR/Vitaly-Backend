@@ -2,7 +2,7 @@ from django.db.models import QuerySet
 from apps.emergency.models import (
     EmergencyContact,
 )
-from apps.records.models import Profile
+from apps.users.models import Profile
 
 
 def get_profile_emergency_contacts(profile: Profile) -> QuerySet[EmergencyContact]:

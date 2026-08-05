@@ -2,9 +2,9 @@ from django.db import transaction, IntegrityError
 from django.core.exceptions import ValidationError
 from common.utils.files import process_and_compress_file
 from apps.records.models import (
-    Profile,
     MedicalDocument,
 )
+from apps.users.models import Profile
 
 
 @transaction.atomic

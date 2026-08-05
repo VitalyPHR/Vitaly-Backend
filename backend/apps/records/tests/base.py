@@ -3,7 +3,7 @@ import shutil
 import tempfile
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
-from apps.records.models import Profile, ProfileTypes, GenderBiologic
+from apps.users.models import Profile, ProfileTypes, GenderBiologic
 
 
 User = get_user_model()

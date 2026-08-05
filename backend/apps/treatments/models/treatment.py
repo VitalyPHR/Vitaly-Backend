@@ -15,7 +15,7 @@ class SchedulingMode(models.TextChoices):
 
 class Treatment(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    profile = models.ForeignKey('records.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='treatments')
+    profile = models.ForeignKey('users.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='treatments')
     medication = models.ForeignKey('MedicationsCatalog', on_delete=models.SET_NULL, null=True, blank=True, db_column='medication_id', related_name='treatments')
     custom_medication_name = models.CharField(max_length=255, null=True, blank=True)
     source_document = models.ForeignKey('records.MedicalDocument', on_delete=models.SET_NULL, null=True, blank=True, db_column='source_document_id', related_name='treatments')

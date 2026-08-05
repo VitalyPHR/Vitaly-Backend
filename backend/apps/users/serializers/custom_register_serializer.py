@@ -1,7 +1,6 @@
 from rest_framework import serializers
 from dj_rest_auth.registration.serializers import RegisterSerializer
-from apps.records.models import Profile, GenderBiologic
-from apps.users.models import ConsentRecord, ConsentType
+from apps.users.models import ConsentRecord, ConsentType,  Profile, GenderBiologic, ProfileTypes, ViewModePreferences
 
 
 class CustomRegisterSerializer(RegisterSerializer):
@@ -22,12 +21,12 @@ class CustomRegisterSerializer(RegisterSerializer):
         Profile.objects.create(
             owner_user=user,
             linked_user=None,
-            profile_type=Profile.ProfileTypes.TITULAR,
+            profile_type=ProfileTypes.TITULAR,
             full_name=self.validated_data.get('full_name'),
             cpf=self.validated_data.get('cpf', ''),
             gender_biologic=self.validated_data.get('gender_biologic'),
             date_of_birth=self.validated_data.get('date_of_birth'),
-            view_mode_preference=Profile.ViewModePreferences.PADRAO,
+            view_mode_preference=ViewModePreferences.PADRAO,
         )
         # Consentimentos
         ConsentRecord.objects.create(

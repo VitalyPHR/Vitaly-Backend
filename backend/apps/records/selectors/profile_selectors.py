@@ -1,9 +1,9 @@
 from django.db.models import QuerySet, Q
 from apps.records.models import (
-    Profile,
     StatusCaregiver,
 )
 
+from apps.users.models import Profile
 
 def get_user_accessible_profiles(user) -> QuerySet[Profile]:
     """Retorna todos os perfis que o usuário é dono ou tem vínculo ativo como cuidador."""

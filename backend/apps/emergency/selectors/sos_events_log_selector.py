@@ -3,7 +3,7 @@ from apps.emergency.models import (
     SosEventsLog,
     StatusSosEvents,
 )
-from apps.records.models import Profile
+from apps.users.models import Profile
 
 
 def get_active_sos_events(profile: Profile) -> QuerySet[SosEventsLog]:

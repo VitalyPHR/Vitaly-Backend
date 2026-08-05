@@ -1,8 +1,8 @@
 from django.db.models import QuerySet
 from apps.records.models import (
-    Profile,
     VaccinationRecord,
 )
+from apps.users.models import Profile
 
 
 def get_profile_vaccinations(profile: Profile) -> QuerySet[VaccinationRecord]:

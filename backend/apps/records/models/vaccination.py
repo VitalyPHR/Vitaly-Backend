@@ -4,7 +4,7 @@ from django.db import models
 
 class VaccinationRecord(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    profile = models.ForeignKey('Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='vaccination_records')
+    profile = models.ForeignKey('users.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='vaccination_records')
     source_document = models.ForeignKey('MedicalDocument', on_delete=models.SET_NULL, null=True, blank=True, db_column='source_document_id', related_name='vaccination_records')
     vaccine_name = models.CharField(max_length=255)
     dose_label = models.CharField(max_length=50, null=True, blank=True)

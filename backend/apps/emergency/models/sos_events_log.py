@@ -16,7 +16,7 @@ class StatusSosEvents(models.TextChoices):
 
 class SosEventsLog(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    profile = models.ForeignKey('records.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='sos_events')
+    profile = models.ForeignKey('users.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='sos_events')
     trigger_source = models.CharField(max_length=50, choices=TriggerSource.choices)
     event_datetime = models.DateTimeField(auto_now_add=True)
     latitude = models.DecimalField(max_digits=10, decimal_places=8, null=True, blank=True)

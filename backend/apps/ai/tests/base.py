@@ -1,7 +1,7 @@
 import datetime
 from django.test import TestCase
 from django.contrib.auth import get_user_model
-from apps.records.models import Profile, ProfileTypes, GenderBiologic
+from apps.users.models import Profile, ProfileTypes, GenderBiologic
 from apps.records.models import MedicalDocument, DocumentTypes
 
 

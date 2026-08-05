@@ -10,7 +10,7 @@ class AllergySeverity(models.TextChoices):
 
 class Allergy(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    profile = models.ForeignKey('Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='allergies')
+    profile = models.ForeignKey('users.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='allergies')
     allergen_name = models.CharField(max_length=255)
     severity = models.CharField(max_length=50, choices=AllergySeverity.choices, null=True, blank=True)
     reaction_notes = models.TextField(null=True, blank=True)
