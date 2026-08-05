@@ -1,7 +1,7 @@
 from typing import List, Optional
 from django.db.models import QuerySet, Q
 from django.utils import timezone
-from apps.records.models import Profile
+from apps.users.models import Profile
 from apps.treatments.models import (
     Treatment,
     TreatmentSchedule,

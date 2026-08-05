@@ -2,7 +2,7 @@ from typing import Optional
 from django.db.models import QuerySet, Q, F
 from django.utils import timezone
 from apps.sharing.models import SharedLink, AccessAuditLog
-from apps.records.models import Profile
+from apps.users.models import Profile
 
 
 def get_valid_shared_link_by_token(access_token: str) -> Optional[SharedLink]:

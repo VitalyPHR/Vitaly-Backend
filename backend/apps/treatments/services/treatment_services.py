@@ -3,7 +3,7 @@ from typing import Optional
 from django.db import transaction
 from django.core.exceptions import ValidationError
 from django.utils import timezone
-from apps.records.models import Profile
+from apps.users.models import Profile
 from apps.treatments.models import (
     Treatment,
     TreatmentSchedule,
