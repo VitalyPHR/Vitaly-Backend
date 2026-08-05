@@ -1,1 +1,1 @@
-from cpf_validator import validar_cpf
+from .cpf_validator import validar_cpf

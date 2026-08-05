@@ -6,6 +6,7 @@ import re
 from apps.users.validators import validar_cpf
 
 
+
 class CustomRegisterSerializer(RegisterSerializer):
     full_name = serializers.CharField(max_length=255, write_only=True, required=True)
     cpf = serializers.CharField(max_length=11, write_only=True, required=False, allow_blank=True)

@@ -1,1 +1,1 @@
-from audit_log import log_audit_action
+from .audit_log import log_audit_action
