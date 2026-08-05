@@ -1,6 +1,9 @@
 from rest_framework import serializers
 from dj_rest_auth.registration.serializers import RegisterSerializer
 from apps.users.models import ConsentRecord, ConsentType,  Profile, GenderBiologic, ProfileTypes, ViewModePreferences
+from datetime import date
+import re
+from apps.users.validators import validar_cpf
 
 
 class CustomRegisterSerializer(RegisterSerializer):
@@ -11,8 +14,33 @@ class CustomRegisterSerializer(RegisterSerializer):
     terms_accepted = serializers.BooleanField(write_only=True, required=True)
     marketing_consent = serializers.BooleanField(write_only=True, required=False, default=False)
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if 'username' in self.fields:
+            self.fields.pop('username')
+
     def validate(self, data):
-        # Validações adicionais (ex: idade mínima)
+        # validação de idade minima
+        birth_date = data.get('date_of_birth')
+        if birth_date:
+            age = (date.today() - birth_date).days // 365
+            if age < 16:
+                raise serializers.ValidationError({
+                    'date_of_birth': (
+                        'Usuário deve ter pelo menos 16 anos para se registrar.'
+                    )
+                })
+        
+        # validação de CPF (se fornecido) (futuramente)
+        cpf = data.get('cpf', '').strip()
+        if cpf:
+            try:
+                validar_cpf(cpf)
+            except Exception as e:
+                raise serializers.ValidationError({'cpf': str(e)})
+        
+
+        # validação de Email (futuramente)
         return data
 
     def save(self, request):
