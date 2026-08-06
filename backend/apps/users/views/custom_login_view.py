@@ -6,36 +6,34 @@ from dj_rest_auth.views import LoginView
 from apps.users.serializers import CustomTokenObtainPairSerializer
 from apps.users.models import UserDevice
 from apps.sharing.models import AccessAuditLog, AuditAction
+from common.services import log_audit_action
 import logging
 
 logger = logging.getLogger(__name__)
 
 class CustomLoginView(LoginView):
-    def get_serializer_context(self):
-        # Precisamos gerar o fingerprint e hash antes da validação do serializer
-        # Como o login é feito via POST, podemos sobrescrever o método post
-        return super().get_serializer_context()
-
     def post(self, request, *args, **kwargs):
         # Gerar fingerprint
         raw_fingerprint = get_random_string(64)
         fingerprint_hash = hashlib.sha256(raw_fingerprint.encode()).hexdigest()
 
-        # Injetar fingerprint_hash no contexto do serializer
+        # Usar o serializer customizado com o fingerprint no contexto
         self.serializer_class = CustomTokenObtainPairSerializer
-        serializer = self.get_serializer(data=request.data, context={'fingerprint_hash': fingerprint_hash})
+        serializer = self.get_serializer(
+            data=request.data,
+            context={'fingerprint_hash': fingerprint_hash}
+        )
         serializer.is_valid(raise_exception=True)
 
-        # Autenticação bem-sucedida (o serializer já retorna o token em `validated_data`)
+        # Obter dados do serializer
         user = serializer.validated_data['user']
-        # Obter tokens (já gerados pelo serializer)
-        access_token = serializer.validated_data.get('access')
-        refresh_token = serializer.validated_data.get('refresh')
+        access_token = serializer.validated_data['access']
+        refresh_token = serializer.validated_data['refresh']
 
-        # Salvar dispositivo
+        # Salvar dispositivo (opcional)
         device, created = UserDevice.objects.get_or_create(
             user=user,
-            device_id=raw_fingerprint,  # usamos o raw como device_id (pode ser gerado um UUID separado)
+            device_id=raw_fingerprint,
             defaults={
                 'fingerprint_hash': fingerprint_hash,
                 'user_agent': request.META.get('HTTP_USER_AGENT', ''),
@@ -44,17 +42,15 @@ class CustomLoginView(LoginView):
             }
         )
         if not created:
-            # Atualizar last_used e hash se mudar
             device.fingerprint_hash = fingerprint_hash
             device.user_agent = request.META.get('HTTP_USER_AGENT', '')
             device.ip_address = request.META.get('REMOTE_ADDR')
             device.save()
 
-        # Construir resposta (semelhante ao LoginView original)
+        # Construir resposta (inclui os tokens no corpo e também nos cookies)
         response = Response(
             {
                 'access': access_token,
-                'refresh': refresh_token,
                 'user': {
                     'id': str(user.id),
                     'email': user.email,
@@ -64,16 +60,15 @@ class CustomLoginView(LoginView):
             status=status.HTTP_200_OK
         )
 
-        # Definir cookies com HttpOnly, Secure, SameSite, e Path='/api'
-        # Usamos o método set_cookie do Django
-        secure = not self.request.is_secure()  # ou use DEBUG
+        # Configurar cookies com HttpOnly, Secure, SameSite, Path
+        secure = not request.is_secure()  # ou use DEBUG
         response.set_cookie(
             'vitaly_access',
             access_token,
             httponly=True,
             secure=secure,
-            samesite='Lax',  # ou 'Strict'
-            path='/api'      # path específico
+            samesite='Lax',
+            path='/api'
         )
         response.set_cookie(
             'vitaly_refresh',
@@ -83,8 +78,7 @@ class CustomLoginView(LoginView):
             samesite='Lax',
             path='/api'
         )
-
-        # Também envia o fingerprint em um cookie não HttpOnly (para o frontend ler)
+        # Cookie do fingerprint (não HttpOnly)
         response.set_cookie(
             'vitaly_fingerprint',
             raw_fingerprint,
@@ -95,12 +89,12 @@ class CustomLoginView(LoginView):
         )
 
         # Log de login
-        AccessAuditLog.objects.create(
+        log_audit_action(
             acting_user=user,
             action=AuditAction.VISUALIZACAO,
             resource_type='AUTH',
             resource_id=user.id,
-            ip_address=request.META.get('REMOTE_ADDR')
+            request=request
         )
 
         return response
