@@ -55,6 +55,12 @@ make certs
 
 ```
 
+#### Se estiver usando Linux/Codespace
+
+```bash
+make certs-linux
+```
+
 #### Opção B: Manualmente via Terminal
 
 **Linux / macOS / Git Bash:**
