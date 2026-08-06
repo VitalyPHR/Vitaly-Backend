@@ -3,48 +3,48 @@ from apps.sharing.models import AccessAuditLog, AuditAction
 import logging
 from common.services import log_audit_action
 from django.db import transaction
+from rest_framework.response import Response
+from rest_framework import status
 
 logger = logging.getLogger(__name__)
 
 
 class CustomRegisterView(RegisterView):
-    
     @transaction.atomic
     def post(self, request, *args, **kwargs):
-        # O serializer já cria usuário, perfil e consentimentos
-        response = super().post(request, *args, **kwargs)
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        user = serializer.save(request)
 
-        if response.status_code == 204 and request.user:
+        # Após salvar, o usuário está criado, podemos logar
+        log_audit_action(
+            acting_user=user,  # usa o user retornado
+            action=AuditAction.CRIACAO,
+            resource_type='USER',
+            resource_id=user.id,
+            request=request
+        )
 
-            # Log de registro
-            log_audit_action(
-                acting_user=request.user,
-                action=AuditAction.CRIACAO,
-                resource_type='USER',
-                resource_id=request.user.id,
-                request=request
-            )
-
-            try:
-                profile = request.user.owned_profiles.filter(profile_type='TITULAR').first()
-                profile_data = {
-                    'id': str(profile.id),
-                    'full_name': profile.full_name,
-                    'cpf': profile.cpf,
-                    'gender_biologic': profile.gender_biologic,
-                    'date_of_birth': profile.date_of_birth,
-                } if profile else None
-            except:
-                profile_data = None
-
-            user_data = {
-                'id': str(request.user.id),
-                'email': request.user.email,
-                'role': request.user.role,
-                'created_at': request.user.created_at,
-                'profile': profile_data
+        # Busca o perfil titular
+        profile = user.owned_profiles.filter(profile_type='TITULAR').first()
+        profile_data = None
+        if profile:
+            profile_data = {
+                'id': str(profile.id),
+                'full_name': profile.full_name,
+                'cpf': profile.cpf,
+                'gender_biologic': profile.gender_biologic,
+                'date_of_birth': profile.date_of_birth,
             }
-            # Monta resposta
-            return Response(user_data, status=status.HTTP_201_CREATED)
-            # Se algo deu errado, retorna a resposta original (que pode ser erro)
-        return response
+
+        user_data = {
+            'id': str(user.id),
+            'email': user.email,
+            'role': user.role,
+            'created_at': user.created_at,
+            'profile': profile_data,
+        }
+
+        # Retorna 201 com os dados
+        return Response(user_data, status=status.HTTP_201_CREATED)

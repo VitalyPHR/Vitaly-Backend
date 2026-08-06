@@ -3,7 +3,7 @@ from dj_rest_auth.registration.serializers import RegisterSerializer
 from apps.users.models import ConsentRecord, ConsentType,  Profile, GenderBiologic, ProfileTypes, ViewModePreferences
 from datetime import date
 import re
-from apps.users.validators import validar_cpf
+from apps.users.validators import validar_cpf, validate_gender_biologic
 
 
 
@@ -12,7 +12,7 @@ class CustomRegisterSerializer(RegisterSerializer):
     cpf = serializers.CharField(max_length=11, write_only=True, required=False, allow_blank=True)
     gender_biologic = serializers.ChoiceField(choices=GenderBiologic.choices, write_only=True, required=True)
     date_of_birth = serializers.DateField(write_only=True, required=True)
-    terms_accepted = serializers.BooleanField(write_only=True, required=True)
+    terms_accepted = serializers.BooleanField(write_only=True, required=True, allow_null=False, error_messages={'required': 'Você deve aceitar os termos de uso para se registrar.'})
     marketing_consent = serializers.BooleanField(write_only=True, required=False, default=False)
 
     def __init__(self, *args, **kwargs):
@@ -21,6 +21,25 @@ class CustomRegisterSerializer(RegisterSerializer):
             self.fields.pop('username')
 
     def validate(self, data):
+        
+        senha1 = data.get('password1')
+        
+        if senha1 and len(senha1) < 14:
+            raise serializers.ValidationError({
+                'password1': (
+                    'A senha deve ter pelo menos 14 caracteres.'
+                )
+            })
+        
+        senha2 = data.get('password2')
+        
+        if senha1 != senha2:
+            raise serializers.ValidationError({
+                'password2': (
+                    'As senhas não coincidem.'
+                )
+            })
+        
         # validação de idade minima
         birth_date = data.get('date_of_birth')
         if birth_date:
@@ -39,6 +58,22 @@ class CustomRegisterSerializer(RegisterSerializer):
                 validar_cpf(cpf)
             except Exception as e:
                 raise serializers.ValidationError({'cpf': str(e)})
+            
+        gender_biologic = data.get('gender_biologic', '').strip()
+        if gender_biologic:
+            try:
+                validate_gender_biologic(gender_biologic)
+            except Exception as e:
+                raise serializers.ValidationError({'gender_biologic': str(e)})
+            
+        terms_accepted = data.get('terms_accepted', False)
+        
+        if not terms_accepted:
+            raise serializers.ValidationError({
+                'terms_accepted': (
+                    'Você deve aceitar os termos de uso para se registrar.'
+                )
+            })
         
 
         # validação de Email (futuramente)

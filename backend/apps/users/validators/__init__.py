@@ -1,1 +1,2 @@
 from .cpf_validator import validar_cpf
+from .gender_biologic_validator import validate_gender_biologic
