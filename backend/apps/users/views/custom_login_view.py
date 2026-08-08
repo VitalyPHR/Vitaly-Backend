@@ -50,7 +50,6 @@ class CustomLoginView(LoginView):
         # Construir resposta (inclui os tokens no corpo e também nos cookies)
         response = Response(
             {
-                'access': access_token,
                 'user': {
                     'id': str(user.id),
                     'email': user.email,

@@ -13,9 +13,11 @@ class CustomLogoutView(LogoutView):
         # O logout padrão do dj-rest-auth usa o refresh token enviado via cookie ou body
         # Como estamos usando cookie HttpOnly, devemos obtê-lo do request.COOKIES
         current_user = request.user
+        user_authenticated = current_user.is_authenticated
         
         
         refresh_token = request.COOKIES.get('vitaly_refresh')
+        
         if refresh_token:
             try:
                 # Invalida o refresh token

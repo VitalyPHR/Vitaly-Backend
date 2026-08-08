@@ -11,7 +11,8 @@ class ProfileTypes(models.TextChoices):
 class ViewModePreferences(models.TextChoices):
     PADRAO = 'PADRAO', 'Padrão'
     IDOSO = 'IDOSO', 'Idoso'
-    INFANTIL = 'INFANTIL', 'Infantil'
+    ESCURO = 'ESCURO', 'Escuro'
+    IDOSO_ESCURO = 'IDOSO_ESCURO', 'Idoso Escuro'
 
 
 class GenderBiologic(models.TextChoices):
