@@ -2,6 +2,7 @@ import hashlib
 from django.utils.crypto import get_random_string
 from rest_framework import status
 from rest_framework.response import Response
+from rest_framework.permissions import AllowAny
 from dj_rest_auth.views import LoginView
 from apps.users.serializers import CustomTokenObtainPairSerializer
 from apps.users.models import UserDevice
@@ -12,6 +13,8 @@ import logging
 logger = logging.getLogger(__name__)
 
 class CustomLoginView(LoginView):
+    permission_classes = [AllowAny]  # Permite acesso sem autenticação
+    
     def post(self, request, *args, **kwargs):
         # Gerar fingerprint
         raw_fingerprint = get_random_string(64)
@@ -77,11 +80,10 @@ class CustomLoginView(LoginView):
             samesite='Lax',
             path='/api'
         )
-        # Cookie do fingerprint (não HttpOnly)
         response.set_cookie(
             'vitaly_fingerprint',
             raw_fingerprint,
-            httponly=False,
+            httponly=True,
             secure=secure,
             samesite='Lax',
             path='/'

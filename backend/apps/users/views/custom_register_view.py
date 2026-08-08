@@ -4,12 +4,15 @@ import logging
 from common.services import log_audit_action
 from django.db import transaction
 from rest_framework.response import Response
+from rest_framework.permissions import AllowAny
 from rest_framework import status
 
 logger = logging.getLogger(__name__)
 
 
 class CustomRegisterView(RegisterView):
+    permission_classes = [AllowAny]
+    
     @transaction.atomic
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
