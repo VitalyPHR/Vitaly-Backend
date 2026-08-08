@@ -8,7 +8,7 @@ from rest_framework import status
 from apps.users.models import UserDevice
 from apps.sharing.models import AccessAuditLog, AuditAction
 
-User = get_user_model()
+user = get_user_model()
 
 class AuthFlowTest(TestCase):
     """Testa fluxo completo de autenticação: registro, login, refresh, logout"""
@@ -34,9 +34,10 @@ class AuthFlowTest(TestCase):
     def test_register_success(self):
         """Testa registro de novo usuário com sucesso"""
         response = self.client.post(self.register_url, self.user_data, format='json')
+        print(response.data)
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(User.objects.count(), 1)
-        user = User.objects.first()
+        self.assertEqual(user.objects.count(), 1)
+        user = user.objects.first()
         self.assertEqual(user.email, 'teste@vitaly.com')
         self.assertTrue(hasattr(user, 'profiles'))
         self.assertEqual(user.consents.count(), 2)  # termos + dados sensíveis
@@ -58,7 +59,7 @@ class AuthFlowTest(TestCase):
     def test_register_consent_records(self):
         """Testa criação dos consentimentos LGPD no registro"""
         self.client.post(self.register_url, self.user_data, format='json')
-        user = User.objects.get(email='teste@vitaly.com')
+        user = user.objects.get(email='teste@vitaly.com')
         consents = user.consents.all()
         self.assertEqual(consents.count(), 2)
         consent_types = [c.consent_type for c in consents]
@@ -161,7 +162,7 @@ class AuthFlowTest(TestCase):
         self.client.post(self.register_url, self.user_data, format='json')
         login_data = {'email': 'teste@vitaly.com', 'password': 'senhaForte123'}
         login_resp = self.client.post(self.login_url, login_data, format='json')
-        user = User.objects.get(email='teste@vitaly.com')
+        user = user.objects.get(email='teste@vitaly.com')
 
         login_logs = AccessAuditLog.objects.filter(
             acting_user=user,
