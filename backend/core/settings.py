@@ -231,6 +231,10 @@ REST_AUTH = {
     'TOKEN_MODEL': None,
 }
 
+REST_AUTH_SERIALIZERS = {
+    'PASSWORD_CHANGE_SERIALIZER': 'apps.users.serializers.CustomPasswordChangeSerializer',
+}
+
 JWT_AUTH_COOKIE_PATH = '/api'
 
 SIMPLE_JWT = {

@@ -2,8 +2,9 @@ from django.contrib import admin
 from django.urls import path
 from apps.users.views import CustomLoginView, CustomLogoutView, CustomRegisterView, CustomTokenRefreshView, PasswordResetRequestView
 from apps.users.views.password_reset_confirm_view import PasswordResetConfirmView as CustomPasswordResetConfirmView
-from dj_rest_auth.views import PasswordResetConfirmView, PasswordChangeView, UserDetailsView
+from dj_rest_auth.views import PasswordChangeView, UserDetailsView
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
+
 
 urlpatterns = [
     path('admin/', admin.site.urls),
