@@ -1,7 +1,8 @@
 from django.contrib import admin
 from django.urls import path
-from apps.users.views import CustomLoginView, CustomLogoutView, CustomRegisterView, CustomTokenRefreshView
-from dj_rest_auth.views import PasswordResetView, PasswordResetConfirmView, PasswordChangeView, UserDetailsView
+from apps.users.views import CustomLoginView, CustomLogoutView, CustomRegisterView, CustomTokenRefreshView, PasswordResetRequestView
+from apps.users.views.password_reset_confirm_view import PasswordResetConfirmView as CustomPasswordResetConfirmView
+from dj_rest_auth.views import PasswordResetConfirmView, PasswordChangeView, UserDetailsView
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 urlpatterns = [
@@ -10,14 +11,15 @@ urlpatterns = [
     path('api/auth/logout/', CustomLogoutView.as_view(), name='custom_logout'),
     path('api/auth/register/', CustomRegisterView.as_view(), name='custom_register'),
     path('api/auth/token/refresh/', CustomTokenRefreshView.as_view(), name='custom_token_refresh'),
-    path('api/auth/password/reset/', PasswordResetView.as_view(), name='rest_password_reset'),
-    path('api/auth/password/reset/confirm/', PasswordResetConfirmView.as_view(), name='rest_password_reset_confirm'),
+    
+    path('api/auth/password/reset/', PasswordResetRequestView.as_view(), name='password_reset_request'),
+    path('api/auth/password/reset/confirm/', CustomPasswordResetConfirmView.as_view(), name='password_reset_confirm'),
+    
     path('api/auth/password/change/', PasswordChangeView.as_view(), name='rest_password_change'),
     path('api/auth/user/', UserDetailsView.as_view(), name='rest_user_details'),
-    # abaixo estão os endpoints para documentação da API usando drf-spectacular
+    
+    # documentação
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
-    # Rota para a interface visual do Swagger UI
     path('api/docs/swagger/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
-    # Rota para a interface visual do ReDoc
     path('api/docs/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
 ]

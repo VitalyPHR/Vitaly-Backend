@@ -1,11 +1,9 @@
-version: '3.8'
-
 services:
   # ---------------------------------------------------------------------------
   # API GATEWAY & REVERSE PROXY
   # ---------------------------------------------------------------------------
   traefik:
-    image: traefik:v2.10
+    image: traefik:v3.6.2
     container_name: vitaly-traefik
     command:
       - "--api.insecure=true"
