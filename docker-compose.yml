@@ -4,7 +4,7 @@ services:
   # API GATEWAY & REVERSE PROXY
   # ---------------------------------------------------------------------------
   traefik:
-    image: traefik:v2.10
+    image: traefik:v3.6.2 
     container_name: vitaly-traefik
     command:
       - "--api.insecure=true"
@@ -96,7 +96,7 @@ services:
       context: ./ia
       dockerfile: Dockerfile
     container_name: vitaly-ia
-    command: uvicorn main:app --host 0.0.0.0 --port 8001 --reload
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
     volumes:
       - ./ia:/app
       - ./shared:/shared
