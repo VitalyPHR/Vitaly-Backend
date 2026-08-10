@@ -221,6 +221,7 @@ AUTHENTICATION_BACKENDS = [
 REST_AUTH = {
     'USE_JWT': True,
     'JWT_SERIALIZER': 'apps.users.serializers.CustomTokenObtainPairSerializer',
+    'USER_DETAILS_SERIALIZER': 'apps.users.serializers.UserDetailSerializer',
     'REGISTER_SERIALIZER': 'apps.users.serializers.CustomRegisterSerializer',
     'JWT_AUTH_COOKIE': 'vitaly_access',          # Nome do cookie de Access Token
     'JWT_AUTH_REFRESH_COOKIE': 'vitaly_refresh', # Nome do cookie de Refresh Token
