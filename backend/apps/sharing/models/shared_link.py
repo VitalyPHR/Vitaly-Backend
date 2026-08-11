@@ -10,7 +10,7 @@ class SharedLinkScope(models.TextChoices):
 
 class SharedLink(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    profile = models.ForeignKey('records.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='shared_links')
+    profile = models.ForeignKey('users.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='shared_links')
     created_by_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, db_column='created_by_user_id', related_name='created_shared_links')
     scope = models.CharField(max_length=50, choices=SharedLinkScope.choices)
     resource_id = models.UUIDField(null=True, blank=True)

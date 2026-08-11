@@ -19,7 +19,7 @@ class ProcessedStatus(models.TextChoices):
 
 class MedicalDocument(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    profile = models.ForeignKey('Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='medical_documents')
+    profile = models.ForeignKey('users.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='medical_documents')
     uploaded_by_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, db_column='uploaded_by_user_id', related_name='uploaded_documents')
     
     document_type = models.CharField(max_length=50, choices=DocumentTypes.choices)

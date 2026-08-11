@@ -4,8 +4,8 @@ from django.db import models
 
 class LabResult(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    profile = models.ForeignKey('Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='lab_results')
-    source_document = models.ForeignKey('MedicalDocument', on_delete=models.SET_NULL, null=True, blank=True, db_column='source_document_id', related_name='lab_results')
+    profile = models.ForeignKey('users.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='lab_results')
+    source_document = models.ForeignKey('records.MedicalDocument', on_delete=models.SET_NULL, null=True, blank=True, db_column='source_document_id', related_name='lab_results')
     test_name = models.CharField(max_length=255)
     result_value = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
     result_unit = models.CharField(max_length=50, null=True, blank=True)

@@ -9,7 +9,7 @@ from apps.emergency.models import (
     SosNotification,
     StatusSosEvents,
 )
-from apps.records.models import Profile
+from apps.users.models import Profile
 
 
 def generate_unique_public_token() -> str:

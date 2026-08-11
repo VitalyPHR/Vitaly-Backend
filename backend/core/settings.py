@@ -32,6 +32,10 @@ DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
 ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', 'localhost').split(',')]
 
+CSRF_TRUSTED_ORIGINS = [host.strip() for host in os.getenv('CSRF_TRUSTED_ORIGINS', 'https://localhost').split(',')]
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', os.getenv('SECURE_PROXY_SSL_HEADER_VALUE', 'https'))
+
 
 # Application definition
 
@@ -105,10 +109,11 @@ MIDDLEWARE = [
     'allauth.account.middleware.AccountMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'core.middleware.FingerprintMiddleware',
 ]
 
 CORS_ALLOWED_ORIGINS = [
-    os.getenv('FRONTEND_URL', 'http://localhost:3000'),
+    os.getenv('FRONTEND_URL', 'http://localhost:5173'),
 ]
 CORS_ALLOW_CREDENTIALS = True
 
@@ -201,6 +206,8 @@ AUTHENTICATION_BACKENDS = [
 
 REST_AUTH = {
     'USE_JWT': True,
+    'JWT_SERIALIZER': 'apps.users.serializers.CustomTokenObtainPairSerializer',
+    'REGISTER_SERIALIZER': 'apps.users.serializers.CustomRegisterSerializer',
     'JWT_AUTH_COOKIE': 'vitaly_access',          # Nome do cookie de Access Token
     'JWT_AUTH_REFRESH_COOKIE': 'vitaly_refresh', # Nome do cookie de Refresh Token
     'JWT_AUTH_HTTPONLY': True,                   # Impede leitura via JS (Segurança)
@@ -209,6 +216,8 @@ REST_AUTH = {
     'SESSION_LOGIN': False,                      # Desativa login por sessão comum do Django
     'TOKEN_MODEL': None,
 }
+
+JWT_AUTH_COOKIE_PATH = '/api'
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),

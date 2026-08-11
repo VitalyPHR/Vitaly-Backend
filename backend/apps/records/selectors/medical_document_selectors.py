@@ -1,8 +1,8 @@
 from django.db.models import QuerySet
 from apps.records.models import (
-    Profile,
     MedicalDocument,
 )
+from apps.users.models import Profile
 
 def get_profile_medical_documents(profile: Profile) -> QuerySet[MedicalDocument]:
     """Retorna os documentos médicos ativos (não deletados) de um perfil."""

@@ -3,7 +3,7 @@ import uuid
 from ..base import BaseSharingTestCase
 from django.contrib.auth import get_user_model
 from apps.sharing.models import AccessAuditLog, AuditAction
-from apps.records.models import Profile, ProfileTypes, GenderBiologic
+from apps.users.models import Profile, ProfileTypes, GenderBiologic
 
 
 User = get_user_model()

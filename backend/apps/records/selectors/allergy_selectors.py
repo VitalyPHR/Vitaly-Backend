@@ -1,8 +1,8 @@
 from django.db.models import QuerySet, Q
 from apps.records.models import (
-    Profile,
     Allergy,
 )
+from apps.users.models import Profile
 
 
 def get_profile_allergies(profile: Profile) -> QuerySet[Allergy]:

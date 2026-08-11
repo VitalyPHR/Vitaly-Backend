@@ -23,7 +23,8 @@ A aplicação utiliza o **Traefik** como API Gateway e Reverse Proxy nas portas 
 ### 📋 Requisitos Prévios
 * **Docker** e **Docker Compose** instalados na máquina.
 * **`mkcert`** para geração de certificados SSL válidos no ambiente local:
-  * **Linux (Ubuntu/Debian):** `sudo apt install mkcert libnss3-tools`
+  * **Linux (Ubuntu/Debian/Codespace):** `sudo apt update`
+  * **Linux (Ubuntu/Debian/Codespace):** `sudo apt install -y mkcert libnss3-tools`
   * **macOS:** `brew install mkcert`
   * **Windows:** `choco install mkcert` ou `scoop install mkcert`
 * **`make`** (opcional, mas recomendado para executar comandos simplificados).
@@ -54,6 +55,12 @@ make certs
 
 ```
 
+#### Se estiver usando Linux/Codespace
+
+```bash
+make certs-linux
+```
+
 #### Opção B: Manualmente via Terminal
 
 **Linux / macOS / Git Bash:**
@@ -78,14 +85,14 @@ mkcert -cert-file traefik/certs/local.crt -key-file traefik/certs/local.key "loc
 
 ### 3️⃣ Subindo os Containers
 
-Para construir as imagens e iniciar todos os serviços em segundo plano:
+Para construir as imagens e iniciar todos os serviços em primeiro plano:
 
 ```bash
 # Com Makefile
 make build
 
 # Ou com Docker Compose
-docker compose up -d --build
+docker compose up --build
 
 ```
 
@@ -97,6 +104,13 @@ make down
 
 # Ou com Docker Compose
 docker compose down
+
+# Para rodar novamente utilize
+make up
+
+# Ou
+
+docker compose up
 
 ```
 
@@ -136,8 +150,8 @@ Disponibilizamos um `Makefile` na raiz do repositório para facilitar o dia a di
 
 | Comando | Descrição |
 | --- | --- |
-| `make certs` | Instala a CA e gera os certificados SSL dentro de `traefik/certs/` |
-| `make up` | Sobe todos os containers da aplicação em segundo plano |
+| `make certs e certs-linux` | Instala a CA e gera os certificados SSL dentro de `traefik/certs/` |
+| `make up` | Sobe todos os containers da aplicação em primeiro plano |
 | `make build` | Reconstrói e sobe os containers com a flag `--build` |
 | `make down` | Para e remove os containers sem deletar dados persistentes |
 | `make down-v` | Para os containers e deleta todos os volumes (reseta o banco local) |

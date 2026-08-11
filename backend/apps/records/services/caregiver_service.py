@@ -1,10 +1,10 @@
 import uuid
 from apps.records.models import (
-    Profile,
     CaregiverLink,
     StatusCaregiver,
     CaregiverPermissionLevel,
 )
+from apps.users.models import Profile
 
 
 def invite_caregiver(

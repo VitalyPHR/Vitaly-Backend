@@ -4,7 +4,7 @@ from typing import Optional
 from django.db import transaction, models
 from django.utils import timezone
 from apps.sharing.models import SharedLink, AccessAuditLog, AuditAction
-from apps.records.models import Profile
+from apps.users.models import Profile
 
 
 def generate_unique_access_token() -> str:

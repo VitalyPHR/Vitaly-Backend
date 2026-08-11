@@ -2,7 +2,7 @@ import datetime
 
 from django.db import IntegrityError
 
-from apps.records.models import (
+from apps.users.models import (
     Profile,
     ProfileTypes,
     GenderBiologic,

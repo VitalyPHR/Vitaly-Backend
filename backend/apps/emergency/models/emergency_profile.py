@@ -16,7 +16,7 @@ class BloodTypes(models.TextChoices):
     
 class EmergencyProfile(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    profile = models.OneToOneField('records.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='emergency_profile')
+    profile = models.OneToOneField('users.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='emergency_profile')
     public_token = models.CharField(max_length=255, unique=True)
     blood_type = models.CharField(max_length=20, choices=BloodTypes.choices, null=True, blank=True)
     weight_kg = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
