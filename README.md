@@ -163,6 +163,8 @@ Disponibilizamos um `Makefile` na raiz do repositório para facilitar o dia a di
 
 ---
 
+
+
 ## 📦 Acessando o MinIO (Storage Local)
 
 O MinIO é o nosso serviço de armazenamento de arquivos compatível com o Amazon S3.
@@ -201,4 +203,68 @@ Quando o Django salva um arquivo, ele gera uma URL temporária apontando para a 
 > **No Linux / macOS:**
 > 1. Abra o terminal e rode: `sudo nano /etc/hosts`
 > 2. Adicione a linha no final: `127.0.0.1 minio`
-> 
+
+## 🧪 Rodando os Testes
+
+A aplicação conta com suítes de testes automatizados para garantir a estabilidade e qualidade tanto do **Backend (Django)** quanto do **Serviço de IA (FastAPI)**.
+
+---
+
+### 1️⃣ Executando Todos os Testes
+
+Para rodar a suíte completa de testes de ambos os microsserviços de uma só vez:
+
+```bash
+# Com Makefile
+make test
+
+# Ou manualmente via Docker Compose
+docker compose exec backend python manage.py test && docker compose exec ia pytest
+```
+
+---
+
+### 2️⃣ Testes do Backend (Django)
+
+Você pode rodar toda a suíte do Django ou filtrar a execução por **app**, **arquivo**, **classe** ou **método específico** para agilizar o fluxo de desenvolvimento.
+
+#### Rodar todos os testes do Backend:
+```bash
+# Com Makefile
+make test-backend
+
+# Ou diretamente via Docker Compose
+docker compose exec backend python manage.py test
+```
+
+#### Execução Granular (Filtros):
+```bash
+# Testar um app específico
+docker compose exec backend python manage.py test apps.users
+
+# Testar um arquivo específico
+docker compose exec backend python manage.py test apps.users.tests.views.test_auth_views
+
+# Testar uma classe específica
+docker compose exec backend python manage.py test apps.users.tests.views.test_auth_views.AuthFlowTest
+
+# Testar um método específico
+docker compose exec backend python manage.py test apps.users.tests.views.test_auth_views.AuthFlowTest.test_register_success
+```
+
+---
+
+### 3️⃣ Testes do Serviço de IA (FastAPI)
+
+Para rodar a suíte de testes unitários da IA utilizando o `pytest`:
+
+```bash
+# Com Makefile
+make test-ia
+
+# Ou diretamente via Docker Compose
+docker compose exec ia pytest
+```
+
+> [!TIP]
+> **⚡ Dica de Produtividade:** Durante a criação de novas rotas ou regras de negócio no Django, execute apenas o teste da **classe** ou **método** em que está trabalhando para obter *feedback* imediato sem precisar aguardar a execução de toda a suíte.
