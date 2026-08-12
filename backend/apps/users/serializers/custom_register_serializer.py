@@ -2,6 +2,8 @@ from rest_framework import serializers
 from dj_rest_auth.registration.serializers import RegisterSerializer
 from apps.users.models import ConsentRecord, ConsentType,  Profile, GenderBiologic, ProfileTypes, ViewModePreferences
 from datetime import date
+from django.contrib.auth import get_user_model
+User = get_user_model()
 import re
 from apps.users.validators import validar_cpf, validate_gender_biologic
 
@@ -15,12 +17,21 @@ class CustomRegisterSerializer(RegisterSerializer):
     terms_accepted = serializers.BooleanField(write_only=True, required=True, allow_null=False, error_messages={'required': 'Você deve aceitar os termos de uso para se registrar.'})
     marketing_consent = serializers.BooleanField(write_only=True, required=False, default=False)
 
+    
+    def validate_emal(self, email):
+        """Validaçãoi de unicidade de email (obrigatória)."""
+        if User.objects.filter(email=email).exists():
+            raise serializers.ValidationError('Já existe um usuário com este email.')
+        return email
+    
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if 'username' in self.fields:
             self.fields.pop('username')
 
     def validate(self, data):
+
+        data = super().validate(data)
         
         senha1 = data.get('password1')
         

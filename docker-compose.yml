@@ -62,30 +62,30 @@ services:
   # CORE SERVICE (DJANGO)
   # ---------------------------------------------------------------------------
   backend:
-      build:
-        context: ./backend
-        dockerfile: Dockerfile
-      container_name: vitaly-backend
-      command: python manage.py runserver 0.0.0.0:8000
-      volumes:
-        - ./backend:/app
-        - ./shared:/shared
-      ports:
-        - "8000:8000"
-      env_file:
-        - .env
-      depends_on:
-        db:
-          condition: service_healthy
-        redis:
-          condition: service_healthy
-      labels:
-        - "traefik.enable=true"
-        - "traefik.http.routers.backend.rule=PathPrefix(`/`)"
-        - "traefik.http.routers.backend.entrypoints=websecure"  # Rota HTTPS
-        - "traefik.http.routers.backend.tls=true"               # Habilita TLS
-        - "traefik.http.routers.backend.priority=1"
-        - "traefik.http.services.backend.loadbalancer.server.port=8000"
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vitaly-backend
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - ./backend:/app
+      - ./shared:/shared
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.backend.rule=PathPrefix(`/`)"
+      - "traefik.http.routers.backend.entrypoints=websecure"  # Rota HTTPS
+      - "traefik.http.routers.backend.tls=true"               # Habilita TLS
+      - "traefik.http.routers.backend.priority=1"
+      - "traefik.http.services.backend.loadbalancer.server.port=8000"
 
   # ---------------------------------------------------------------------------
   # AI SERVICE (FASTAPI)
@@ -95,7 +95,7 @@ services:
       context: ./ia
       dockerfile: Dockerfile
     container_name: vitaly-ia
-    command: uvicorn main:app --host 0.0.0.0 --port 8001 --reload
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
     volumes:
       - ./ia:/app
       - ./shared:/shared

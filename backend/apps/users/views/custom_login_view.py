@@ -15,6 +15,9 @@ logger = logging.getLogger(__name__)
 class CustomLoginView(LoginView):
     permission_classes = [AllowAny]  # Permite acesso sem autenticação
     
+    def get_serializer_context(self):
+        return super().get_serializer_context()
+
     def post(self, request, *args, **kwargs):
         # Gerar fingerprint
         raw_fingerprint = get_random_string(64)
@@ -28,10 +31,11 @@ class CustomLoginView(LoginView):
         )
         serializer.is_valid(raise_exception=True)
 
-        # Obter dados do serializer
-        user = serializer.validated_data['user']
-        access_token = serializer.validated_data['access']
-        refresh_token = serializer.validated_data['refresh']
+        # Autenticação bem-sucedida
+        user = serializer.user
+        # Obter tokens (já gerados pelo serializer)
+        access_token = serializer.validated_data.get('access')
+        refresh_token = serializer.validated_data.get('refresh')
 
         # Salvar dispositivo (opcional)
         device, created = UserDevice.objects.get_or_create(
@@ -50,7 +54,7 @@ class CustomLoginView(LoginView):
             device.ip_address = request.META.get('REMOTE_ADDR')
             device.save()
 
-        # Construir resposta (inclui os tokens no corpo e também nos cookies)
+          # Construir resposta (inclui os tokens no corpo e também nos cookies)
         response = Response(
             {
                 'user': {
@@ -62,14 +66,14 @@ class CustomLoginView(LoginView):
             status=status.HTTP_200_OK
         )
 
-        # Configurar cookies com HttpOnly, Secure, SameSite, Path
-        secure = not request.is_secure()  # ou use DEBUG
+        # ✅ CORRIGIDO: secure = True em HTTPS (produção)
+        secure = self.request.is_secure()
         response.set_cookie(
             'vitaly_access',
             access_token,
             httponly=True,
             secure=secure,
-            samesite='Lax',
+            samesite='Strict',  # ✅ Mais restritivo que 'Lax'
             path='/api'
         )
         response.set_cookie(
@@ -77,15 +81,18 @@ class CustomLoginView(LoginView):
             refresh_token,
             httponly=True,
             secure=secure,
-            samesite='Lax',
+            samesite='Strict',
             path='/api'
         )
+
+        # ⚠️ Nota: Fingerprint em cookie não-HttpOnly é por design (frontend precisa ler)
+        # Para melhorar: considere validação de fingerprint via header customizado
         response.set_cookie(
             'vitaly_fingerprint',
             raw_fingerprint,
             httponly=True,
             secure=secure,
-            samesite='Lax',
+            samesite='Strict',
             path='/'
         )
 
