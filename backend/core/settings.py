@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'django_filters',  # para filtros avançados
     'rest_framework',
     'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
     # Aplicações Allauth
     'allauth',
     'allauth.account',
@@ -98,7 +99,6 @@ STORAGES = {
     },
 }
 
-
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
@@ -109,8 +109,9 @@ MIDDLEWARE = [
     'allauth.account.middleware.AccountMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'core.middleware.FingerprintMiddleware',
 ]
+
+ACCOUNT_ADAPTER = 'apps.users.adapters.NoSessionAccountAdapter'
 
 CORS_ALLOWED_ORIGINS = [
     os.getenv('FRONTEND_URL', 'http://localhost:5173'),
@@ -139,9 +140,19 @@ WSGI_APPLICATION = 'core.wsgi.application'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'apps.users.authentication.CookieJWTAuthentication',
     ),
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',      # Exige autenticação
+        'apps.users.permissions.FingerprintPermission',    # Valida fingerprint
+    ],
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Vitaly Backend API',
+    'DESCRIPTION': 'Documentação da API com OpenAPI 3',
+    'VERSION': '1.0.0',
 }
 
 
@@ -177,6 +188,10 @@ CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TIMEZONE = 'UTC'
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 
+# email settings
+
+EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+
 
 
 # Password validation
@@ -207,6 +222,7 @@ AUTHENTICATION_BACKENDS = [
 REST_AUTH = {
     'USE_JWT': True,
     'JWT_SERIALIZER': 'apps.users.serializers.CustomTokenObtainPairSerializer',
+    'USER_DETAILS_SERIALIZER': 'apps.users.serializers.UserDetailSerializer',
     'REGISTER_SERIALIZER': 'apps.users.serializers.CustomRegisterSerializer',
     'JWT_AUTH_COOKIE': 'vitaly_access',          # Nome do cookie de Access Token
     'JWT_AUTH_REFRESH_COOKIE': 'vitaly_refresh', # Nome do cookie de Refresh Token
@@ -215,6 +231,10 @@ REST_AUTH = {
     'JWT_AUTH_SECURE': not DEBUG,                # True em produção (HTTPS), False localmente
     'SESSION_LOGIN': False,                      # Desativa login por sessão comum do Django
     'TOKEN_MODEL': None,
+}
+
+REST_AUTH_SERIALIZERS = {
+    'PASSWORD_CHANGE_SERIALIZER': 'apps.users.serializers.CustomPasswordChangeSerializer',
 }
 
 JWT_AUTH_COOKIE_PATH = '/api'

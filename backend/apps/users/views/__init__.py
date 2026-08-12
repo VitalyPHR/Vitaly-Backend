@@ -1,5 +1,6 @@
 from .custom_login_view import CustomLoginView
 from .custom_logout_view import CustomLogoutView
-from .custom_refresh_view import CustomRefreshView
 from .custom_token_refresh_view import CustomTokenRefreshView
 from .custom_register_view import CustomRegisterView
+from .password_reset_request_view import PasswordResetRequestView
+from .password_reset_confirm_view import PasswordResetConfirmView

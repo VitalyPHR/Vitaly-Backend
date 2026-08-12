@@ -1,5 +1,48 @@
 from rest_framework import permissions
 from apps.users.models import UserRoles, ConsentType, ConsentRecord
+import hashlib
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+class FingerprintPermission(permissions.BasePermission):
+    """
+    Permissão que valida o fingerprint do dispositivo.
+    """
+    def has_permission(self, request, view):
+        # Ignora endpoints de autenticação (login, refresh, registro, etc.)
+        if request.path.startswith('/api/auth/'):
+            return True
+
+        # Se o usuário não está autenticado, a permissão IsAuthenticated já barrará,
+        # mas retornamos True aqui para não conflitar (deixamos o IsAuthenticated tratar)
+        if not request.user or not request.user.is_authenticated:
+            return True
+
+        # Validação do fingerprint
+        raw_fingerprint = request.COOKIES.get('vitaly_fingerprint')
+        if not raw_fingerprint:
+            logger.warning(f"Fingerprint ausente para usuário {request.user.email}")
+            return False
+
+        token = request.auth
+        if not token:
+            return False
+
+        try:
+            fingerprint_hash_from_token = token.payload.get('fingerprint_hash')
+            if not fingerprint_hash_from_token:
+                logger.warning(f"Token sem fingerprint para usuário {request.user.email}")
+                return False
+            computed_hash = hashlib.sha256(raw_fingerprint.encode()).hexdigest()
+            if computed_hash != fingerprint_hash_from_token:
+                logger.warning(f"Fingerprint mismatch para usuário {request.user.email}")
+                return False
+            return True
+        except Exception as e:
+            logger.error(f"Erro ao validar fingerprint: {e}")
+            return False
 
 class IsSelfOrAdmin(permissions.BasePermission):
     """

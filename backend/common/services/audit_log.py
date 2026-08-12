@@ -1,7 +1,4 @@
 from apps.sharing.models import AccessAuditLog, AuditAction
-from django.contrib.auth import get_user_model
-
-User = get_user_model()
 
 def log_audit_action(acting_user, action, resource_type, resource_id=None, request=None):
     """
