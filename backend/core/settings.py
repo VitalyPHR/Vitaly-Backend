@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     # Aplicações dj-rest-auth
     'dj_rest_auth',
     'dj_rest_auth.registration',
+    'dj_rest_auth.social',
     'storages',
     
     'drf_spectacular',  # para documentação OpenAPI
