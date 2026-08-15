@@ -11,6 +11,8 @@ urlpatterns = [
     
     # autenticação
     path('api/auth/', include('apps.users.urls')),
+    path('api/', include('apps.records.routes.caregiver.urls')),
+    path('api/', include('apps.records.routes.dependents.urls'))
     
     # documentação
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),

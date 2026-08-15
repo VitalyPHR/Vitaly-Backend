@@ -11,3 +11,5 @@ from .custom_password_change_serializer import CustomPasswordChangeSerializer
 from .user_detail_serializer import UserDetailSerializer
 
 from .profile_summary_serializer import ProfileSummarySerializer
+
+from .profile_serializer import ProfileSerializer
