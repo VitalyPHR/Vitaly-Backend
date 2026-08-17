@@ -6,29 +6,43 @@ from apps.users.models import Profile
 from apps.records.serializers.caregiver import CaregiverLinkSerializer, CaregiverInviteSerializer
 from apps.records.permissions import IsProfileOwner, HasProfileAccess
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.db import transaction
 
 
 class CaregiverInviteView(generics.CreateAPIView):
     """Usuário Principal convida um cuidador para gerenciar um dependente."""
-    serializer_class = CaregiverInviteSerializer
     permission_classes = [permissions.IsAuthenticated, IsProfileOwner]
 
-    def perform_create(self, serializer):
-        # O owner é o usuário logado
-        # A validação de owner é feita pela permissão IsProfileOwner
+
+    def post(self, request, *args, **kwargs):
+        # 1. Valida os dados de entrada
+        serializer = CaregiverInviteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        # 2. Verifica se o usuário é o owner do perfil
         profile = Profile.objects.get(id=serializer.validated_data['dependent_profile_id'])
-        # Verificação adicional (já feita no serializer)
-        serializer.save()
+        if profile.owner_user != request.user:
+            raise PermissionDenied("Você não é o responsável por este perfil.")
+
+        # 3. Cria o CaregiverLink
+        link = serializer.save()
+
+        # 4. Retorna a resposta usando o CaregiverLinkSerializer
+        response_serializer = CaregiverLinkSerializer(link)
+        return Response(response_serializer.data, status=status.HTTP_201_CREATED)
 
 
-class CaregiverAcceptView(generics.UpdateAPIView):
+class CaregiverAcceptView(generics.GenericAPIView):
     """Cuidador aceita um convite pendente."""
     serializer_class = CaregiverLinkSerializer
     permission_classes = [permissions.IsAuthenticated]
     queryset = CaregiverLink.objects.all()
     lookup_field = 'invite_token'
 
-    def update(self, request, *args, **kwargs):
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        # Busca o link pelo token (usando o lookup_field)
         link = self.get_object()
         
         # Verifica se o convite está pendente
@@ -67,14 +81,15 @@ class CaregiverAcceptView(generics.UpdateAPIView):
         return Response(serializer.data)
 
 
-class CaregiverRevokeView(generics.UpdateAPIView):
+class CaregiverRevokeView(generics.GenericAPIView):
     """Usuário Principal revoga o acesso de um cuidador."""
     serializer_class = CaregiverLinkSerializer
     permission_classes = [permissions.IsAuthenticated, IsProfileOwner]
     queryset = CaregiverLink.objects.all()
     lookup_field = 'id'
 
-    def update(self, request, *args, **kwargs):
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
         link = self.get_object()
         
         if link.status != StatusCaregiver.ATIVO:

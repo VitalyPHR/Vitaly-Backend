@@ -2,6 +2,7 @@ from rest_framework import generics, permissions
 from apps.users.models import Profile, ProfileTypes
 from apps.users.serializers import ProfileSerializer  # Crie ou use um serializer existente
 from apps.records.permissions import IsProfileOwner
+from django.db import transaction
 
 
 class DependentListCreateView(generics.ListCreateAPIView):
@@ -16,6 +17,7 @@ class DependentListCreateView(generics.ListCreateAPIView):
             profile_type__in=[ProfileTypes.DEPENDENTE_CRIANCA, ProfileTypes.DEPENDENTE_IDOSO]
         )
 
+    @transaction.atomic
     def perform_create(self, serializer):
         # Garante que o owner é o usuário logado e o tipo é dependente
         profile_type = self.request.data.get('profile_type')
