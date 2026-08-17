@@ -1,1 +1,1 @@
-from dependents import DependentListCreateView, DependentRetrieveUpdateDestroyView
+from .dependents_views import DependentListCreateView, DependentRetrieveUpdateDestroyView

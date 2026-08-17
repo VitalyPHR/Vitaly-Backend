@@ -7,6 +7,6 @@ from apps.records.views.dependents import (
 
 
 urlpatterns = [
-    path('dependents/', DependentListCreateView.as_view(), name='dependent-list-create'),
-    path('dependents/<uuid:pk>/', DependentRetrieveUpdateDestroyView.as_view(), name='dependent-detail'),
+    path('', DependentListCreateView.as_view(), name='dependent-list-create'),
+    path('<uuid:pk>/', DependentRetrieveUpdateDestroyView.as_view(), name='dependent-detail'),
 ]

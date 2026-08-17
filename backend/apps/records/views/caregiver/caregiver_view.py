@@ -1,7 +1,8 @@
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
-from apps.records.models import CaregiverLink, Profile, StatusCaregiver
+from apps.records.models import CaregiverLink, StatusCaregiver
+from apps.users.models import Profile
 from apps.records.serializers.caregiver import CaregiverLinkSerializer, CaregiverInviteSerializer
 from apps.records.permissions import IsProfileOwner, HasProfileAccess
 from django.shortcuts import get_object_or_404
