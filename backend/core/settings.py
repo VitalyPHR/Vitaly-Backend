@@ -40,7 +40,6 @@ INSTALLED_APPS = [
     # Aplicações dj-rest-auth
     'dj_rest_auth',
     'dj_rest_auth.registration',
-    'dj_rest_auth.social',
     'storages',
     
     'drf_spectacular',  # para documentação OpenAPI
@@ -84,6 +83,7 @@ MIDDLEWARE = [
     'allauth.account.middleware.AccountMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'core.middleware.FingerprintMiddleware',
 ]
 
 ACCOUNT_ADAPTER = 'apps.users.adapters.NoSessionAccountAdapter'

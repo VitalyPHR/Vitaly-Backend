@@ -1,5 +1,6 @@
 import hashlib
 import logging
+import datetime
 from django.utils.crypto import get_random_string
 from rest_framework import status
 from rest_framework.response import Response
@@ -14,6 +15,8 @@ from apps.users.models import UserDevice
 from apps.users.models import ConsentRecord, ConsentType
 from apps.sharing.models import AccessAuditLog, AuditAction
 from common.services import log_audit_action
+from apps.users.models import Profile, ProfileTypes, GenderBiologic
+
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
@@ -42,8 +45,8 @@ class CustomSocialLoginView(APIView):
             from allauth.socialaccount.providers import registry
             from allauth.socialaccount.helpers import complete_social_login
 
-            # Obtém o provider class
-            provider_class = registry.by_id(provider)
+            
+            provider_class = registry.get_provider(provider)
             if not provider_class:
                 return Response(
                     {'detail': f'Provider {provider} não suportado'},
@@ -65,6 +68,32 @@ class CustomSocialLoginView(APIView):
             # Completa o login social (cria usuário se não existir)
             # Isso também chama os sinais do allauth
             social_login.user = social_login.account.user
+
+            if not Profile.objects.filter(owner_user=social_login.user).exists():
+                extra_data = social_login.account.extra_data
+                first_name = extra_data.get('given_name', '') or extra_data.get('first_name', '')
+                last_name = extra_data.get('family_name', '') or extra_data.get('last_name', '')
+                full_name = f"{first_name} {last_name}".strip() or social_login.user.email.split('@')[0]
+                gender_choice = GenderBiologic.MASCULINO if extra_data.get('gender') == 'male' else GenderBiologic.FEMININO
+                birth_date = extra_data.get('birthday')
+            if birth_date:
+                try:
+                    birth_date = datetime.datetime.strptime(birth_date, '%Y-%m-%d').date()
+                except ValueError:
+                    birth_date = datetime.date(2000, 1, 1)
+            else:
+                birth_date = datetime.date(2000, 1, 1)
+
+            Profile.objects.create(
+                owner_user=social_login.user,
+                linked_user=None,
+                profile_type=ProfileTypes.TITULAR,
+                full_name=full_name,
+                cpf=None,
+                gender_biologic=gender_choice,
+                date_of_birth=birth_date,
+                view_mode_preference='PADRAO',
+            )
 
             # 3. Gera fingerprint
             raw_fingerprint = get_random_string(64)

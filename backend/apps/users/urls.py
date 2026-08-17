@@ -1,5 +1,5 @@
 from django.urls import path
-from apps.users.views import CustomLoginView, CustomLogoutView, CustomRegisterView, CustomTokenRefreshView, PasswordResetRequestView
+from apps.users.views import CustomLoginView, CustomLogoutView, CustomRegisterView, CustomTokenRefreshView, PasswordResetRequestView, CustomSocialLoginView
 from apps.users.views.password_reset_confirm_view import PasswordResetConfirmView as CustomPasswordResetConfirmView
 from dj_rest_auth.views import PasswordChangeView, UserDetailsView
 
@@ -9,6 +9,8 @@ urlpatterns = [
     path('logout/', CustomLogoutView.as_view(), name='custom_logout'),
     path('register/', CustomRegisterView.as_view(), name='custom_register'),
     path('token/refresh/', CustomTokenRefreshView.as_view(), name='custom_token_refresh'),
+
+    path('social/login/', CustomSocialLoginView.as_view(), name='custom_social_login'),
     
     path('password/reset/', PasswordResetRequestView.as_view(), name='password_reset_request'),
     path('password/reset/confirm/', CustomPasswordResetConfirmView.as_view(), name='password_reset_confirm'),
