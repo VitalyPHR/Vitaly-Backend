@@ -14,7 +14,7 @@ class CaregiverInviteView(generics.CreateAPIView):
     """Usuário Principal convida um cuidador para gerenciar um dependente."""
     permission_classes = [permissions.IsAuthenticated, IsProfileOwner]
 
-
+    @transaction.atomic
     def post(self, request, *args, **kwargs):
         # 1. Valida os dados de entrada
         serializer = CaregiverInviteSerializer(data=request.data)
