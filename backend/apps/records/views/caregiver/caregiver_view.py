@@ -60,18 +60,21 @@ class CaregiverAcceptView(generics.GenericAPIView):
             )
         
         # Verifica se o usuário logado é o cuidador (ou o email convidado)
-        if link.caregiver_user and link.caregiver_user != request.user:
-            return Response(
-                {"detail": "Este convite não é para você."},
-                status=status.HTTP_403_FORBIDDEN
-            )
-        
-        # Se o link ainda não tem caregiver_user (convidado ainda não tem conta)
-        if not link.caregiver_user:
+        if link.caregiver_user:
+            if link.caregiver_user != request.user:
+                return Response(
+                    {"detail": "Este convite não é para você."},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+        else:
+            # corresponde ao invited_email
+            if link.invited_email != request.user.email:
+                return Response(
+                    {"detail": "Este convite não é para você."},
+                    status=status.HTTP_403_FORBIDDEN
+                )
             # Vincula o usuário logado como cuidador
             link.caregiver_user = request.user
-        elif link.caregiver_user != request.user:
-            raise PermissionDenied("Este convite não pertence a você.")
         
         # Atualiza status
         link.status = StatusCaregiver.ATIVO
@@ -109,11 +112,14 @@ class CaregiverRevokeView(generics.GenericAPIView):
 class CaregiverListView(generics.ListAPIView):
     """Lista os cuidadores de um dependente específico (usado pelo owner)."""
     serializer_class = CaregiverLinkSerializer
-    permission_classes = [permissions.IsAuthenticated, IsProfileOwner]
+    permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         profile_id = self.kwargs.get('profile_id')
         profile = get_object_or_404(Profile, id=profile_id)
+
+        if profile.owner_user != self.request.user:
+            raise PermissionDenied("Você não é o responsável por este perfil.")
         # A permissão IsProfileOwner garante que o usuário é o owner do perfil
         return CaregiverLink.objects.filter(dependent_profile=profile)
 

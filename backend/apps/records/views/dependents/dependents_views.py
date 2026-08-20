@@ -37,9 +37,3 @@ class DependentRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [permissions.IsAuthenticated, IsProfileOwner]
     queryset = Profile.objects.all()
     lookup_field = 'pk'
-
-    def get_queryset(self):
-        return Profile.objects.filter(
-            owner_user=self.request.user,
-            profile_type__in=[ProfileTypes.DEPENDENTE_CRIANCA, ProfileTypes.DEPENDENTE_IDOSO]
-        )

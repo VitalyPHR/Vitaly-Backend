@@ -154,3 +154,12 @@ class DependentViewsTest(TestCase):
         response = self.client.patch(url, data, format='json')
 
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+    def test_update_nonexistent_dependent(self):
+        """Testa se tentar atualizar um perfil inexistente retorna 404."""
+        self.client.force_authenticate(user=self.owner_user)
+        url = reverse('dependent-detail', kwargs={'pk': '00000000-0000-0000-0000-000000000000'})
+        data = {"full_name": "Inexistente"}
+        response = self.client.patch(url, data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
