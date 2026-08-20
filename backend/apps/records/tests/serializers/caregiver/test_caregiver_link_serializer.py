@@ -44,7 +44,7 @@ class CaregiverLinkSerializerTest(TestCase):
         self.assertEqual(data["id"], str(self.link.id))
         self.assertEqual(str(data["caregiver_user"]), str(self.caregiver_user.id))
         self.assertEqual(data["caregiver_email"], "caregiver@teste.com")
-        self.assertEqual(data["dependent_profile"], str(self.dependent_profile.id))
+        self.assertEqual(str(data["dependent_profile"]), str(self.dependent_profile.id))
         self.assertEqual(data["dependent_profile_name"], "Joãozinho Silva")
         self.assertEqual(data["permission_level"], CaregiverPermissionLevel.GESTAO_COMPLETA)
         self.assertEqual(data["status"], StatusCaregiver.PENDENTE)
