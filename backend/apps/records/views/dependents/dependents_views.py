@@ -36,6 +36,7 @@ class DependentRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = ProfileSerializer
     permission_classes = [permissions.IsAuthenticated, IsProfileOwner]
     queryset = Profile.objects.all()
+    lookup_field = 'pk'
 
     def get_queryset(self):
         return Profile.objects.filter(

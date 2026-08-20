@@ -46,7 +46,7 @@ class DependentViewsTest(TestCase):
         response = self.client.post(self.dependents_url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data["full_name"], "Pedro Silva")
-        self.assertEqual(response.data["owner_user"], str(self.owner_user.id))
+        self.assertEqual(str(response.data["owner_user"]), str(self.owner_user.id))
         self.assertEqual(response.data["profile_type"], ProfileTypes.DEPENDENTE_CRIANCA)
 
     def test_create_dependent_unauthorized(self):
@@ -152,4 +152,5 @@ class DependentViewsTest(TestCase):
         url = reverse('dependent-detail', kwargs={'pk': str(dependent.id)})
         data = {"full_name": "Pedro Silva Junior"}
         response = self.client.patch(url, data, format='json')
+
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
