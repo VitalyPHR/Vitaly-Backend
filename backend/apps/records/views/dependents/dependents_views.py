@@ -1,6 +1,6 @@
 from rest_framework import generics, permissions
 from apps.users.models import Profile, ProfileTypes
-from apps.users.serializers import ProfileSerializer  # Crie ou use um serializer existente
+from apps.users.serializers.profile import ProfileSerializer  # Crie ou use um serializer existente
 from apps.records.permissions import IsProfileOwner
 from django.db import transaction
 

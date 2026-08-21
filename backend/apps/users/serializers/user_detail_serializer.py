@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from apps.users.models import User, Profile
-from .profile_summary_serializer import ProfileSummarySerializer
+from apps.users.serializers.profile import ProfileSummarySerializer
 
 
 class UserDetailSerializer(serializers.ModelSerializer):
