@@ -1,21 +1,37 @@
+import datetime
 import hashlib
 import logging
+
+from django.contrib.auth import get_user_model
 from django.utils.crypto import get_random_string
 from rest_framework import status
-from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
 from rest_framework.views import APIView
-from allauth.socialaccount.providers import registry
-from allauth.socialaccount.helpers import complete_social_login
-from django.contrib.auth import get_user_model
 from rest_framework_simplejwt.tokens import RefreshToken
-from apps.users.models import UserDevice, ConsentRecord, ConsentType
+
+from allauth.socialaccount.models import SocialApp, SocialToken
+from allauth.socialaccount.providers.google.views import GoogleOAuth2Adapter
+from allauth.socialaccount.providers.facebook.views import FacebookOAuth2Adapter
+# from allauth.socialaccount.providers.apple.views import AppleOAuth2Adapter  # exemplo, se for usar
+
 from apps.sharing.models import AuditAction
+from apps.users.models import ConsentRecord, ConsentType, UserDevice
 from common.services import log_audit_action
-import datetime
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
+
+# ============================================================
+# Mapeamento provider -> adapter do allauth
+# Adicione aqui novos providers conforme forem habilitados
+# ============================================================
+ADAPTER_MAP = {
+    'google': GoogleOAuth2Adapter,
+    'facebook': FacebookOAuth2Adapter,
+    # 'apple': AppleOAuth2Adapter,
+}
+
 
 class CustomSocialLoginView(APIView):
     permission_classes = [AllowAny]
@@ -23,7 +39,7 @@ class CustomSocialLoginView(APIView):
     def post(self, request, *args, **kwargs):
         provider = request.data.get('provider')
         access_token = request.data.get('access_token')
-        id_token = request.data.get('id_token')  # opcional
+        id_token = request.data.get('id_token')  # opcional (Google costuma enviar)
 
         if not provider or not (access_token or id_token):
             return Response(
@@ -31,38 +47,80 @@ class CustomSocialLoginView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        try:
-            # 1. Obtém o provider usando o método correto
-            provider_class = registry.get_provider(provider)  # <--- MÉTODO CORRETO
-            if not provider_class:
-                return Response(
-                    {'detail': f'Provider {provider} não suportado'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-
-            # 2. Cria o SocialLogin a partir do token
-            social_login = provider_class.sociallogin_from_response(
-                request,
-                {'access_token': access_token, 'id_token': id_token}
+        adapter_class = ADAPTER_MAP.get(provider)
+        if not adapter_class:
+            return Response(
+                {'detail': f'Provider {provider} não suportado ou não configurado.'},
+                status=status.HTTP_400_BAD_REQUEST
             )
 
-            if not social_login:
+        try:
+            # ============================================================
+            # 1. Instancia o adapter e obtém o SocialApp configurado
+            # ============================================================
+            adapter = adapter_class(request)
+
+            try:
+                social_app = SocialApp.objects.get(provider=provider)
+            except SocialApp.DoesNotExist:
                 return Response(
-                    {'detail': 'Falha na autenticação social'},
+                    {'detail': f'SocialApp para {provider} não está configurado no admin.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            except SocialApp.MultipleObjectsReturned:
+                # se houver múltiplos SocialApp (multi-site), filtre pelo site atual
+                social_app = SocialApp.objects.filter(
+                    provider=provider, sites__id=request.site.id
+                ).first() if hasattr(request, 'site') else SocialApp.objects.filter(provider=provider).first()
+                if not social_app:
+                    return Response(
+                        {'detail': f'SocialApp para {provider} não está configurado corretamente.'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
+            # ============================================================
+            # 2. Monta o token e completa o login via adapter
+            #    (é o adapter que valida o token junto ao provider e
+            #    recupera os dados de perfil do usuário)
+            # ============================================================
+            social_token = SocialToken(app=social_app, token=access_token or '', token_secret='')
+
+            # Para Google, se vier id_token, o adapter valida via JWKS;
+            # caso contrário, ele busca o userinfo usando o access_token.
+            extra_response_data = {'id_token': id_token} if id_token else {}
+
+            try:
+                social_login = adapter.complete_login(
+                    request, social_app, social_token, response=extra_response_data
+                )
+            except Exception as adapter_error:
+                logger.warning(f"Falha ao validar token com o provider {provider}: {adapter_error}")
+                return Response(
+                    {'detail': 'Falha na autenticação social (Token inválido ou expirado)'},
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
-            # 3. Completa o login (cria/recupera usuário)
-            # Isso também chama os sinais do allauth
-            social_login.user = social_login.account.user
+            social_login.token = social_token
+            social_login.state = {}
 
+            # ============================================================
+            # 3. Completa o login (cria/recupera usuário)
+            # ============================================================
+            social_login.lookup()
+            social_login.save(request)
+            authenticated_user = social_login.user
+
+            # ============================================================
             # 4. Gera fingerprint
+            # ============================================================
             raw_fingerprint = get_random_string(64)
             fingerprint_hash = hashlib.sha256(raw_fingerprint.encode()).hexdigest()
 
+            # ============================================================
             # 5. Cria ou atualiza dispositivo
+            # ============================================================
             device, created = UserDevice.objects.get_or_create(
-                user=social_login.user,
+                user=authenticated_user,
                 device_id=raw_fingerprint,
                 defaults={
                     'fingerprint_hash': fingerprint_hash,
@@ -77,45 +135,53 @@ class CustomSocialLoginView(APIView):
                 device.ip_address = request.META.get('REMOTE_ADDR')
                 device.save()
 
+            # ============================================================
             # 6. Gera tokens JWT
-            refresh = RefreshToken.for_user(social_login.user)
+            # ============================================================
+            refresh = RefreshToken.for_user(authenticated_user)
             access_token_jwt = refresh.access_token
             access_token_jwt['fingerprint_hash'] = fingerprint_hash
 
+            # ============================================================
             # 7. Cria consentimentos (se novo usuário)
-            if not ConsentRecord.objects.filter(user=social_login.user).exists():
+            # ============================================================
+            if not ConsentRecord.objects.filter(user=authenticated_user).exists():
                 ConsentRecord.objects.create(
-                    user=social_login.user,
+                    user=authenticated_user,
                     consent_type=ConsentType.TERMOS_DE_USO,
                     terms_version='1.0',
                     ip_address=request.META.get('REMOTE_ADDR')
                 )
                 ConsentRecord.objects.create(
-                    user=social_login.user,
+                    user=authenticated_user,
                     consent_type=ConsentType.DADOS_SENSIVEIS_SAUDE,
                     terms_version='1.0',
                     ip_address=request.META.get('REMOTE_ADDR')
                 )
 
+            # ============================================================
             # 8. Cria perfil (se não existir)
-            from apps.users.models import Profile, ProfileTypes, GenderBiologic
-            if not Profile.objects.filter(owner_user=social_login.user).exists():
+            # ============================================================
+            from apps.users.models import GenderBiologic, Profile, ProfileTypes
+            if not Profile.objects.filter(owner_user=authenticated_user).exists():
                 extra_data = social_login.account.extra_data
                 first_name = extra_data.get('given_name', '') or extra_data.get('first_name', '')
                 last_name = extra_data.get('family_name', '') or extra_data.get('last_name', '')
-                full_name = f"{first_name} {last_name}".strip() or social_login.user.email.split('@')[0]
-                gender_choice = GenderBiologic.MASCULINO if extra_data.get('gender') == 'male' else GenderBiologic.FEMININO
+                full_name = f"{first_name} {last_name}".strip() or authenticated_user.email.split('@')[0]
+                gender_choice = (
+                    GenderBiologic.MASCULINO if extra_data.get('gender') == 'male' else GenderBiologic.FEMININO
+                )
                 birth_date = extra_data.get('birthday')
                 if birth_date:
                     try:
                         birth_date = datetime.datetime.strptime(birth_date, '%Y-%m-%d').date()
-                    except:
+                    except Exception:
                         birth_date = datetime.date(2000, 1, 1)
                 else:
                     birth_date = datetime.date(2000, 1, 1)
 
                 Profile.objects.create(
-                    owner_user=social_login.user,
+                    owner_user=authenticated_user,
                     linked_user=None,
                     profile_type=ProfileTypes.TITULAR,
                     full_name=full_name,
@@ -125,22 +191,26 @@ class CustomSocialLoginView(APIView):
                     view_mode_preference='PADRAO',
                 )
 
+            # ============================================================
             # 9. Log de acesso
+            # ============================================================
             log_audit_action(
-                acting_user=social_login.user,
+                acting_user=authenticated_user,
                 action=AuditAction.LOGIN,
                 resource_type='AUTH',
-                resource_id=social_login.user.id,
+                resource_id=authenticated_user.id,
                 request=request
             )
 
+            # ============================================================
             # 10. Resposta com cookies
+            # ============================================================
             response = Response(
                 {
                     'user': {
-                        'id': str(social_login.user.id),
-                        'email': social_login.user.email,
-                        'role': social_login.user.role,
+                        'id': str(authenticated_user.id),
+                        'email': authenticated_user.email,
+                        'role': getattr(authenticated_user, 'role', None),
                     }
                 },
                 status=status.HTTP_200_OK

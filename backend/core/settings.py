@@ -307,3 +307,38 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+SOCIALACCOUNT_PROVIDERS = {
+    'google': {
+        'APP': {
+            'client_id': os.getenv('GOOGLE_CLIENT_ID'),
+            'secret': os.getenv('GOOGLE_CLIENT_SECRET'),
+            'key': ''  
+        },
+        'SCOPE': ['profile', 'email'],
+        'AUTH_PARAMS': {'access_type': 'online'},
+        'OAUTH_PKCE_ENABLED': True,
+    },
+    'facebook': {
+        'APP': {
+            'client_id': 'SEU_FACEBOOK_APP_ID',
+            'secret': 'SEU_FACEBOOK_SECRET_KEY',
+            'key': ''
+        }
+    },
+    'apple': {
+        'APP': {
+            'client_id': 'SEU_APPLE_SERVICE_ID',
+            'secret': 'SEU_APPLE_PRIVATE_KEY_OU_SECRET',
+            'key': 'SEU_APPLE_KEY_ID'
+        }
+    },
+    'microsoft': {
+        'APP': {
+            'client_id': 'SEU_MICROSOFT_CLIENT_ID',
+            'secret': 'SEU_MICROSOFT_SECRET_KEY',
+            'key': ''
+        }
+    }
+}
