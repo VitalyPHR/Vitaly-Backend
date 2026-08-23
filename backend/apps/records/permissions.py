@@ -1,10 +1,10 @@
 from rest_framework import permissions
 from apps.records.models import (
-    Profile,
     CaregiverLink,
     StatusCaregiver,
     CaregiverPermissionLevel,
 )
+from apps.users.models import Profile
 
 
 def _extract_profile(obj) -> Profile:

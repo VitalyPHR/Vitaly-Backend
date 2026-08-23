@@ -80,4 +80,4 @@ class HasHealthDataConsent(permissions.BasePermission):
             user=request.user,
             consent_type=ConsentType.DADOS_SENSIVEIS_SAUDE,
             revoked_at__isnull=True
-        ).exists()
+        ).exists()  
