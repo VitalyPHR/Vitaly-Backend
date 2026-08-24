@@ -1,8 +1,9 @@
 import uuid
 from django.db import models
+from common.models import SoftDeleteModel
 
 
-class EmergencyContact(models.Model):
+class EmergencyContact(SoftDeleteModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     profile = models.ForeignKey('users.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='emergency_contacts')
     contact_name = models.CharField(max_length=255)
