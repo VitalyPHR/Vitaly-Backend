@@ -1,9 +1,0 @@
-{
-  "email": "teste@vitaly.com",
-  "password1": "senhaForte12345",
-  "password2": "senhaForte12345",
-  "full_name": "João Silva",
-  "gender_biologic": "M",
-  "date_of_birth": "1990-01-01",
-  "terms_accepted": true
-}
