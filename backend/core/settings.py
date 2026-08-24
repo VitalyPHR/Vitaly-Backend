@@ -51,6 +51,9 @@ INSTALLED_APPS = [
     'apps.ai',
 ]
 
+# WARNINGS SILENCIADOS
+SILENCED_SYSTEM_CHECKS = ["auth.W004"]
+
 SITE_ID = 1
 
 AWS_ACCESS_KEY_ID = os.getenv('MINIO_ACCESS_KEY', 'minioadmin')
