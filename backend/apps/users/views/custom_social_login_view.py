@@ -107,7 +107,8 @@ class CustomSocialLoginView(APIView):
             # 3. Completa o login (cria/recupera usuário)
             # ============================================================
             social_login.lookup()
-            social_login.save(request)
+            if social_login.account.pk is None:
+                social_login.save(request, connect=social_login.user.pk is not None)
             authenticated_user = social_login.user
 
             # ============================================================
@@ -245,8 +246,8 @@ class CustomSocialLoginView(APIView):
             return response
 
         except Exception as e:
-            logger.error(f"Erro no login social: {e}", exc_info=True)
+            logger.exception("Erro no login social")
             return Response(
-                {'detail': f'Erro na autenticação social: {str(e)}'},
+                {'detail': 'Erro interno na autenticação social.'},
                 status=status.HTTP_400_BAD_REQUEST
             )
