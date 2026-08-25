@@ -18,7 +18,7 @@ class CustomRegisterSerializer(RegisterSerializer):
     marketing_consent = serializers.BooleanField(write_only=True, required=False, default=False)
 
     
-    def validate_emal(self, email):
+    def validate_email(self, email):
         """Validaçãoi de unicidade de email (obrigatória)."""
         if User.objects.filter(email=email).exists():
             raise serializers.ValidationError('Já existe um usuário com este email.')
