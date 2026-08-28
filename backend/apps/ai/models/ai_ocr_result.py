@@ -1,6 +1,7 @@
 import uuid
 from django.db import models
 from django.conf import settings
+from common.models import SoftDeleteModel
 
 
 class StatusOcrResults(models.TextChoices):
@@ -9,7 +10,7 @@ class StatusOcrResults(models.TextChoices):
     REJEITADO = 'REJEITADO', 'Rejeitado'
 
 
-class AiOcrResult(models.Model):
+class AiOcrResult(SoftDeleteModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     document = models.ForeignKey('records.MedicalDocument', on_delete=models.CASCADE, db_column='document_id', related_name='ocr_results')
     raw_text_extracted = models.TextField(null=True, blank=True)

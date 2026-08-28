@@ -1,6 +1,7 @@
 import uuid
 from django.db import models
 from django.conf import settings
+from common.models import SoftDeleteModel
 
 class StatusCaregiver(models.TextChoices):
     PENDENTE = 'PENDENTE', 'Pendente'
@@ -14,7 +15,7 @@ class CaregiverPermissionLevel(models.TextChoices):
     APENAS_EMERGENCIA = 'APENAS_EMERGENCIA', 'Apenas Emergência'
 
 
-class CaregiverLink(models.Model):
+class CaregiverLink(SoftDeleteModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     caregiver_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True, db_column='caregiver_user_id', related_name='caregiver_links')
     dependent_profile = models.ForeignKey('users.Profile', on_delete=models.CASCADE, db_column='dependent_profile_id', related_name='caregiver_links')
@@ -28,4 +29,10 @@ class CaregiverLink(models.Model):
 
     class Meta:
         db_table = 'caregiver_links'
-        unique_together = ('caregiver_user', 'dependent_profile')
+        constraints = [
+            models.UniqueConstraint(
+                fields=['caregiver_user', 'dependent_profile'],
+                condition=models.Q(deleted_at__isnull=True),
+                name='unique_caregiver_active'
+            )
+        ]
