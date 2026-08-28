@@ -81,6 +81,16 @@ class Profile(SoftDeleteModel):
     class Meta:
         db_table = 'profiles'
         constraints = [
-            models.UniqueConstraint(fields=['cpf'], name='idx_profiles_cpf_unique', condition=models.Q(cpf__isnull=False)),
-            models.UniqueConstraint(fields=['linked_user'], name='idx_profiles_linked_user_id_unique', condition=models.Q(linked_user__isnull=False))
+            # CPF único apenas para registros ativos (não deletados)
+            models.UniqueConstraint(
+                fields=['cpf'],
+                condition=models.Q(cpf__isnull=False, deleted_at__isnull=True),
+                name='idx_profiles_cpf_unique_active'
+            ),
+            # linked_user único apenas para registros ativos
+            models.UniqueConstraint(
+                fields=['linked_user'],
+                condition=models.Q(linked_user__isnull=False, deleted_at__isnull=True),
+                name='idx_profiles_linked_user_id_unique_active'
+            ),
         ]

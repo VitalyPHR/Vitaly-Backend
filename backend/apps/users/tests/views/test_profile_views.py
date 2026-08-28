@@ -97,6 +97,7 @@ class ProfileViewsTest(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['full_name'], 'Pedro Silva')
     
+
     def test_get_profile_as_caregiver_complete(self):
         """Testa se um cuidador com GESTAO_COMPLETA pode visualizar."""
         # Cria vínculo cuidador
@@ -114,6 +115,7 @@ class ProfileViewsTest(TestCase):
         response = self.client.get(self.dependent_detail_url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['full_name'], 'Pedro Silva')
+
     
     def test_get_profile_as_unauthorized(self):
         """Testa se um usuário sem permissão não pode visualizar."""
@@ -121,6 +123,7 @@ class ProfileViewsTest(TestCase):
         response = self.client.get(self.dependent_detail_url)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
     
+
     # ============================================================
     # 1.4 PATCH /api/profiles/{id}/
     # ============================================================
@@ -131,6 +134,7 @@ class ProfileViewsTest(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.dependent_profile.refresh_from_db()
         self.assertEqual(self.dependent_profile.full_name, 'Pedro Silva Junior')
+
     
     def test_update_dependent_as_caregiver_complete(self):
         """Testa se um cuidador com GESTAO_COMPLETA pode atualizar."""
@@ -150,6 +154,7 @@ class ProfileViewsTest(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.dependent_profile.refresh_from_db()
         self.assertEqual(self.dependent_profile.full_name, 'Pedro Atualizado')
+
     
     def test_update_dependent_as_caregiver_view_only(self):
         """Testa se um cuidador com VISUALIZACAO não pode editar."""
@@ -167,6 +172,7 @@ class ProfileViewsTest(TestCase):
         data = {"full_name": "Tentativa de Edição"}
         response = self.client.patch(self.dependent_detail_url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
     
     # ============================================================
     # 1.5 POST /api/profiles/{id}/link-user/
@@ -178,6 +184,7 @@ class ProfileViewsTest(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.dependent_profile.refresh_from_db()
         self.assertEqual(self.dependent_profile.linked_user, self.other_user)
+
     
     def test_link_user_to_titular_fails(self):
         """Testa se não é possível vincular um perfil TITULAR a um usuário."""
@@ -186,6 +193,7 @@ class ProfileViewsTest(TestCase):
         response = self.client.post(url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("Apenas perfis de dependentes", str(response.data))
+
     
     def test_link_user_already_linked(self):
         """Testa se não é possível vincular um perfil que já tem linked_user."""
@@ -197,3 +205,50 @@ class ProfileViewsTest(TestCase):
         response = self.client.post(self.link_user_url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("já está vinculado", str(response.data))
+
+    # TESTE DE DELETE DE PERFIL
+    
+
+    def test_delete_own_profile_success(self):
+        """Testa se o usuário pode deletar seu próprio perfil titular."""
+        response = self.client.delete(self.profile_delete_url)
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        # Verifica se o perfil foi marcado como deletado
+        self.profile.refresh_from_db()
+        self.assertIsNotNone(self.profile.deleted_at)
+
+
+    def test_delete_profile_already_deleted(self):
+        """Testa se tentar deletar um perfil já deletado retorna 404."""
+        self.profile.delete()  # soft delete
+        response = self.client.delete(self.profile_delete_url)
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    
+    def test_create_titular_success(self):
+        """Testa criação de perfil TITULAR quando não há ativo."""
+        # Deleta o perfil existente (se houver)
+        Profile.objects.filter(owner_user=self.user, profile_type=ProfileTypes.TITULAR).delete()
+        data = {
+            "profile_type": ProfileTypes.TITULAR,
+            "full_name": "Novo Titular",
+            "cpf": "12345678901",
+            "gender_biologic": "M",
+            "date_of_birth": "1990-01-01"
+        }
+        response = self.client.post(reverse('profile-create'), data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data['full_name'], "Novo Titular")
+
+
+    def test_create_titular_fails_if_active_exists(self):
+        """Testa que não é possível criar um segundo TITULAR ativo."""
+        data = {
+            "profile_type": ProfileTypes.TITULAR,
+            "full_name": "Outro",
+            "cpf": "98765432100",
+            ...
+        }
+        response = self.client.post(reverse('profile-create'), data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("já possui um perfil Titular ativo", str(response.data))
