@@ -13,7 +13,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from allauth.socialaccount.models import SocialApp, SocialToken
 from allauth.socialaccount.providers.google.views import GoogleOAuth2Adapter
 from allauth.socialaccount.providers.facebook.views import FacebookOAuth2Adapter
-# from allauth.socialaccount.providers.apple.views import AppleOAuth2Adapter  # exemplo, se for usar
+
+from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
 
 from apps.sharing.models import AuditAction
 from apps.users.models import ConsentRecord, ConsentType, UserDevice
@@ -36,6 +37,93 @@ ADAPTER_MAP = {
 class CustomSocialLoginView(APIView):
     permission_classes = [AllowAny]
 
+    @extend_schema(
+        summary="Login social via OAuth2 (Google, Facebook, etc.)",
+        description="""
+        Realiza autenticação usando tokens OAuth2 de provedores externos.
+        
+        **Como obter o token:**
+        - Google: Use o OAuth Playground ou SDK do frontend para obter o access_token.
+        - Facebook: Use o SDK do Facebook para obter o access_token.
+        
+        **Observações:**
+        - O endpoint aceita tanto `access_token` quanto `id_token` (Google).
+        - Se o usuário não existir, será criado automaticamente.
+        - Consentiementos LGPD e perfil serão criados para novos usuários.
+        - Os tokens JWT serão retornados como cookies HttpOnly.
+        """,
+        request={
+            'application/json': {
+                'type': 'object',
+                'properties': {
+                    'provider': {
+                        'type': 'string',
+                        'enum': ['google', 'facebook'],
+                        'example': 'google',
+                        'description': 'Provedor OAuth2 (google, facebook, etc.)'
+                    },
+                    'access_token': {
+                        'type': 'string',
+                        'example': 'ya29.a0Ad...',
+                        'description': 'Access Token obtido do provedor (obrigatório)'
+                    },
+                    'id_token': {
+                        'type': 'string',
+                        'nullable': True,
+                        'example': 'eyJhbGciOiJSUzI1NiIs...',
+                        'description': 'ID Token (opcional, usado principalmente pelo Google)'
+                    },
+                },
+                'required': ['provider', 'access_token']
+            }
+        },
+        responses={
+            200: OpenApiResponse(
+                description='Login social bem-sucedido. Os tokens JWT são retornados como cookies HttpOnly.',
+                response={
+                    'type': 'object',
+                    'properties': {
+                        'user': {
+                            'type': 'object',
+                            'properties': {
+                                'id': {'type': 'string', 'format': 'uuid', 'example': '550e8400-e29b-41d4-a716-446655440000'},
+                                'email': {'type': 'string', 'example': 'usuario@gmail.com'},
+                                'role': {'type': 'string', 'example': 'USUARIO_PRINCIPAL'},
+                            }
+                        }
+                    }
+                }
+            ),
+            400: OpenApiResponse(
+                description='Erro na autenticação social (token inválido, provider não suportado, etc.)',
+                response={
+                    'type': 'object',
+                    'properties': {
+                        'detail': {'type': 'string', 'example': 'Provider google não suportado ou não configurado.'}
+                    }
+                }
+            ),
+        },
+        examples=[
+            OpenApiExample(
+                'Exemplo de requisição Google',
+                value={
+                    'provider': 'google',
+                    'access_token': 'ya29.a0Ad...'
+                },
+                request_only=True,
+            ),
+            OpenApiExample(
+                'Exemplo de requisição Google com id_token',
+                value={
+                    'provider': 'google',
+                    'access_token': 'ya29.a0Ad...',
+                    'id_token': 'eyJhbGciOiJSUzI1NiIs...'
+                },
+                request_only=True,
+            ),
+        ]
+    )
     def post(self, request, *args, **kwargs):
         provider = request.data.get('provider')
         access_token = request.data.get('access_token')
