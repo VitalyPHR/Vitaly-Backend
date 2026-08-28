@@ -2,8 +2,9 @@ import uuid
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from .user_roles import UserRoles
-from .user_manager import UserManager
+from .user_manager import UserManager, AllUserManager
 from common.models import SoftDeleteModel, SoftDeleteManager, AllObjectsManager
+from django.utils import timezone
 
 
 class User(AbstractBaseUser, PermissionsMixin):
@@ -24,8 +25,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     # Mantendo o password mapeado para a coluna 'password_hash' do seu SQL original
     password = models.CharField(max_length=255, db_column='password_hash', null=True, blank=True)
 
-    objects = SoftDeleteManager()
-    all_objects = AllObjectsManager()
+    objects = UserManager()
+    all_objects = AllUserManager()
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
