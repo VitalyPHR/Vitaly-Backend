@@ -53,3 +53,7 @@ class Treatment(SoftDeleteModel):
         for schedule in self.schedules.all():
             schedule.delete()
         super().delete(using=using, keep_parents=keep_parents)
+    
+    
+    def __str__(self):
+        return f"{self.medication or self.custom_medication_name} - {self.profile}"

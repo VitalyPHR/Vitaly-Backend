@@ -24,3 +24,7 @@ class TreatmentSchedule(SoftDeleteModel):
             models.Index(fields=['treatment', 'status', 'scheduled_datetime'], name='idx_sched_treat_stat_time'),
             models.Index(fields=['scheduled_datetime'], name='idx_sched_scheduled_time', condition=models.Q(status='PENDENTE')),
         ]
+        
+        
+    def __str__(self):
+        return f"{self.treatment} - {self.scheduled_datetime}"
