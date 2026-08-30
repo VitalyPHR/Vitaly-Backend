@@ -5,29 +5,30 @@ from datetime import date
 from django.contrib.auth import get_user_model
 User = get_user_model()
 import re
-from apps.users.validators import validar_cpf, validate_gender_biologic
+from apps.users.validators import validar_cpf, validate_gender_biologic, validar_email, validar_date_of_birth
+from django.core.exceptions import ValidationError as DjangoValidationError
 
 
 
 class CustomRegisterSerializer(RegisterSerializer):
     full_name = serializers.CharField(max_length=255, write_only=True, required=True)
-    cpf = serializers.CharField(max_length=11, write_only=True, required=False, allow_blank=True)
-    gender_biologic = serializers.ChoiceField(choices=GenderBiologic.choices, write_only=True, required=True)
-    date_of_birth = serializers.DateField(write_only=True, required=True)
+    cpf = serializers.CharField(max_length=11, write_only=True, required=False, allow_blank=True, validators=[validar_cpf])
+    gender_biologic = serializers.ChoiceField(choices=GenderBiologic.choices, write_only=True, required=True, validators=[validate_gender_biologic])
+    date_of_birth = serializers.DateField(write_only=True, required=True, validators=[validar_date_of_birth])
     terms_accepted = serializers.BooleanField(write_only=True, required=True, allow_null=False, error_messages={'required': 'Você deve aceitar os termos de uso para se registrar.'})
     marketing_consent = serializers.BooleanField(write_only=True, required=False, default=False)
 
-    
-    def validate_emal(self, email):
-        """Validaçãoi de unicidade de email (obrigatória)."""
-        if User.objects.filter(email=email).exists():
-            raise serializers.ValidationError('Já existe um usuário com este email.')
-        return email
-    
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if 'username' in self.fields:
             self.fields.pop('username')
+
+
+    def validate_email(self, email):
+        """Validaçãoi de unicidade de email (obrigatória)."""
+        validar_email(email)
+        return email
+
 
     def validate(self, data):
 
@@ -50,32 +51,6 @@ class CustomRegisterSerializer(RegisterSerializer):
                     'As senhas não coincidem.'
                 )
             })
-        
-        # validação de idade minima
-        birth_date = data.get('date_of_birth')
-        if birth_date:
-            age = (date.today() - birth_date).days // 365
-            if age < 16:
-                raise serializers.ValidationError({
-                    'date_of_birth': (
-                        'Usuário deve ter pelo menos 16 anos para se registrar.'
-                    )
-                })
-        
-        # validação de CPF (se fornecido) (futuramente)
-        cpf = data.get('cpf', '').strip()
-        if cpf:
-            try:
-                validar_cpf(cpf)
-            except Exception as e:
-                raise serializers.ValidationError({'cpf': str(e)})
-            
-        gender_biologic = data.get('gender_biologic', '').strip()
-        if gender_biologic:
-            try:
-                validate_gender_biologic(gender_biologic)
-            except Exception as e:
-                raise serializers.ValidationError({'gender_biologic': str(e)})
             
         terms_accepted = data.get('terms_accepted', False)
         

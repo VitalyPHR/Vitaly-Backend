@@ -1,5 +1,6 @@
 import uuid
 from django.db import models
+from common.models import SoftDeleteModel
 
 
 class AllergySeverity(models.TextChoices):
@@ -8,7 +9,7 @@ class AllergySeverity(models.TextChoices):
     GRAVE = 'GRAVE', 'Grave'
     
 
-class Allergy(models.Model):
+class Allergy(SoftDeleteModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     profile = models.ForeignKey('users.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='allergies')
     allergen_name = models.CharField(max_length=255)

@@ -1,8 +1,9 @@
 import uuid
 from django.db import models
+from common.models import SoftDeleteModel
     
 
-class VaccinationRecord(models.Model):
+class VaccinationRecord(SoftDeleteModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     profile = models.ForeignKey('users.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='vaccination_records')
     source_document = models.ForeignKey('MedicalDocument', on_delete=models.SET_NULL, null=True, blank=True, db_column='source_document_id', related_name='vaccination_records')
