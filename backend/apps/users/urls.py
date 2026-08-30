@@ -10,6 +10,7 @@ urlpatterns = [
     path('register/', CustomRegisterView.as_view(), name='custom_register'),
     path('token/refresh/', CustomTokenRefreshView.as_view(), name='custom_token_refresh'),
 
+    path('vitaly/login/', CustomSocialLoginView.as_view(), name='custom_vitaly_login'),
     path('social/login/', CustomSocialLoginView.as_view(), name='custom_social_login'),
     
     path('password/reset/', PasswordResetRequestView.as_view(), name='password_reset_request'),
