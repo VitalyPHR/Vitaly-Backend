@@ -20,6 +20,7 @@ class UserManager(BaseUserManager):
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
         extra_fields.setdefault('is_active', True)
+        extra_fields.setdefault('role', "ADMIN")
 
         if extra_fields.get('is_staff') is not True:
             raise ValueError('Superusuário deve ter is_staff=True.')
@@ -27,6 +28,8 @@ class UserManager(BaseUserManager):
             raise ValueError('Superusuário deve ter is_superuser=True.')
         if extra_fields.get('is_active') is not True:
             raise ValueError('Superusuário deve ter is_active=True.')
+        if extra_fields.get('role') != "ADMIN":
+            raise ValueError("Superusuário deve ter role Administrador")
 
         return self.create_user(email, password, **extra_fields)
 

@@ -57,6 +57,6 @@ class AiOcrResultModelTest(BaseAiTestCase):
         ocr_result.save()
 
         # Excluir o usuário não deve deletar o registro de IA, apenas setar o campo como None
-        temp_user.delete()
+        temp_user.hard_delete()
         ocr_result.refresh_from_db()
         self.assertIsNull = self.assertIsNone(ocr_result.reviewed_by_user)

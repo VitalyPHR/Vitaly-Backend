@@ -41,7 +41,7 @@ class AccessAuditLogTestCase(BaseSharingTestCase):
         )
 
         # Deletar o usuário temporário
-        temp_user.delete()
+        temp_user.hard_delete()
         
         # O log precisa continuar existindo no banco de dados, com a chave nula
         log.refresh_from_db()
@@ -66,7 +66,7 @@ class AccessAuditLogTestCase(BaseSharingTestCase):
         )
 
         # Deletar o perfil
-        temp_profile.delete()
+        temp_profile.hard_delete()
 
         # O histórico de auditoria do sistema precisa ser imutável e persistir
         log.refresh_from_db()

@@ -54,5 +54,5 @@ class ConsentRecordModelTestCase(TestCase):
             terms_version="v1.0"
         )
         
-        self.user.delete()
+        self.user.hard_delete()
         self.assertEqual(ConsentRecord.objects.filter(user_id=self.user.id).count(), 0)

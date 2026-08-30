@@ -55,6 +55,7 @@ class ProfileViewsTest(TestCase):
         self.profile_detail_url = reverse('profile-detail', kwargs={'id': str(self.titular_profile.id)})
         self.dependent_detail_url = reverse('profile-detail', kwargs={'id': str(self.dependent_profile.id)})
         self.link_user_url = reverse('profile-link-user', kwargs={'id': str(self.dependent_profile.id)})
+        self.profile_delete_url = reverse('profile-delete')
         
         self.client.force_authenticate(user=self.owner_user)
     
@@ -213,14 +214,13 @@ class ProfileViewsTest(TestCase):
         """Testa se o usuário pode deletar seu próprio perfil titular."""
         response = self.client.delete(self.profile_delete_url)
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
-        # Verifica se o perfil foi marcado como deletado
-        self.profile.refresh_from_db()
-        self.assertIsNotNone(self.profile.deleted_at)
+        self.titular_profile.refresh_from_db()
+        self.assertIsNotNone(self.titular_profile.deleted_at)
 
 
     def test_delete_profile_already_deleted(self):
         """Testa se tentar deletar um perfil já deletado retorna 404."""
-        self.profile.delete()  # soft delete
+        self.titular_profile.delete()  # soft delete
         response = self.client.delete(self.profile_delete_url)
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
@@ -228,7 +228,7 @@ class ProfileViewsTest(TestCase):
     def test_create_titular_success(self):
         """Testa criação de perfil TITULAR quando não há ativo."""
         # Deleta o perfil existente (se houver)
-        Profile.objects.filter(owner_user=self.user, profile_type=ProfileTypes.TITULAR).delete()
+        Profile.objects.filter(owner_user=self.owner_user, profile_type=ProfileTypes.TITULAR).delete()
         data = {
             "profile_type": ProfileTypes.TITULAR,
             "full_name": "Novo Titular",
@@ -247,7 +247,8 @@ class ProfileViewsTest(TestCase):
             "profile_type": ProfileTypes.TITULAR,
             "full_name": "Outro",
             "cpf": "98765432100",
-            ...
+            "gender_biologic": "M", 
+            "date_of_birth": "1990-01-01"
         }
         response = self.client.post(reverse('profile-create'), data, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
