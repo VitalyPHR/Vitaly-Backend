@@ -22,7 +22,11 @@ urlpatterns = [
     path('api/profiles/', include('apps.users.routes.profiles.urls')),
     
     # tratamentos
-    path('api/treatments/', include('apps.treatments.urls')),
+    path('api/treatments/', include('apps.treatments.routes.treatments.urls')),
+
+    # medicaments
+    path('api/medications/', include('apps.treatments.routes.medications.urls')),
+    
     
     
     # documentação
