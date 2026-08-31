@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 ADAPTER_MAP = {
     'google': GoogleOAuth2Adapter,
     'facebook': FacebookOAuth2Adapter,
-    # 'apple': AppleOAuth2Adapter,
+    'apple': AppleOAuth2Adapter,
 }
 
 
