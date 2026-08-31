@@ -1,6 +1,7 @@
 import uuid
 from django.db import models
 from django.conf import settings
+from common.models import SoftDeleteModel
 
 
 class StatusTreatmentSchedules(models.TextChoices):
@@ -9,7 +10,7 @@ class StatusTreatmentSchedules(models.TextChoices):
     ATRASADO = 'ATRASADO', 'Atrasado'
     FALHADO = 'FALHADO', 'Falhado'
 
-class TreatmentSchedule(models.Model):
+class TreatmentSchedule(SoftDeleteModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     treatment = models.ForeignKey('Treatment', on_delete=models.CASCADE, db_column='treatment_id', related_name='schedules')
     scheduled_datetime = models.DateTimeField()

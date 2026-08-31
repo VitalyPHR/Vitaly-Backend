@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 from apps.users.models import GenderBiologic
+from rest_framework import serializers
 
 def validate_gender_biologic(value):
         generos_permitidos = [GenderBiologic.MASCULINO, GenderBiologic.FEMININO]
@@ -7,6 +8,6 @@ def validate_gender_biologic(value):
         valor_formatado = value.upper()
         
         if valor_formatado not in generos_permitidos:
-            raise ValidationError("O gênero deve ser estritamente 'M' ou 'F'.")
+            raise serializers.ValidationError("O gênero deve ser estritamente 'M' ou 'F'.")
         
         return valor_formatado

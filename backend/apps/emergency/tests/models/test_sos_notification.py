@@ -19,7 +19,7 @@ class SosNotificationTest(BaseEmergencyTestCase):
             self.assertEqual(notification.delivery_status, NotificationDeliveryStatus.ENVIADO)
     
             # Se o contato de emergência for deletado do perfil, o log de notificação SOS enviado deve continuar existindo
-            contact.delete()
+            contact.hard_delete()
             notification.refresh_from_db()
             self.assertIsNone(notification.emergency_contact)
             self.assertEqual(notification.sos_event, sos_event)

@@ -29,7 +29,7 @@ class SosEventsLogModelTest(BaseEmergencyTestCase):
             sos_event.save()
     
             # Garante que a exclusão do usuário resolutor não apaga o histórico do SOS do banco
-            socorrista.delete()
+            socorrista.hard_delete()
             sos_event.refresh_from_db()
             self.assertIsNone(sos_event.resolved_by_user)
             self.assertEqual(sos_event.status, StatusSosEvents.RESOLVIDO)

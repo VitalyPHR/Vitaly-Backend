@@ -167,23 +167,29 @@ class AuthFlowTest(TestCase):
             'django.contrib.messages.middleware.MessageMiddleware',
         ]
     )
+    
+    
     def test_login_success_and_cookies(self):
         """Testa login bem-sucedido, criação de cookies e dispositivo"""
         user_data = self.get_user_data()
         self.client.post(self.register_url, user_data, format='json')
         login_data = {'email': user_data['email'], 'password': 'senhaForte123456'}
         response = self.client.post(self.login_url, login_data, format='json')
-
+        
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn('access', response.data)
-        self.assertIn('refresh', response.data)
-        self.assertIn('user', response.data)
 
         # Cookies
         self.assertIn('vitaly_access', response.cookies)
         self.assertIn('vitaly_refresh', response.cookies)
         self.assertIn('vitaly_fingerprint', response.cookies)
         self.assertTrue(response.cookies['vitaly_access'].get('httponly'))
+        
+        
+        # Verifica dados do usuário (presentes no corpo)
+        self.assertIn('user', response.data)
+        self.assertEqual(response.data['user']['email'], user_data['email'])
+
+
 
         # Dispositivo
         created_user = User.objects.get(email=user_data['email'])
