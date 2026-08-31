@@ -1,0 +1,95 @@
+from django.test import TestCase
+from django.urls import reverse
+from django.contrib.auth import get_user_model
+from rest_framework.test import APIClient
+from rest_framework import status
+from apps.users.models import Profile, ProfileTypes, GenderBiologic
+from apps.treatments.models import Treatment, TreatmentSchedule, StatusTreatmentSchedules, SchedulingMode
+from django.utils import timezone
+from datetime import timedelta
+
+User = get_user_model()
+
+
+class ConfirmDoseTest(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.user = User.objects.create_user(email='test@test.com', password='pass')
+        self.profile = Profile.objects.create(
+            owner_user=self.user,
+            profile_type=ProfileTypes.TITULAR,
+            full_name='Test User',
+            gender_biologic=GenderBiologic.MASCULINO,
+            date_of_birth='1990-01-01'
+        )
+        self.client.force_authenticate(user=self.user)
+
+        # Cria um tratamento
+        start = timezone.now() + timedelta(minutes=30) 
+        self.treatment = Treatment.objects.create(
+            profile=self.profile,
+            dosage_instruction='1 comprimido',
+            scheduling_mode=SchedulingMode.A_PARTIR_ULTIMA_DOSE,
+            interval_minutes=480,
+            start_datetime=start,
+            end_datetime=start + timedelta(days=1),
+            inventory_total_units=10,
+            inventory_remaining_units=10,
+            units_per_dose=1,
+            tolerance_window_minutes=120,
+            status='ATIVO'
+        )
+        # Gera schedules
+        self.treatment.generate_schedules()
+        self.schedule = self.treatment.schedules.first()
+        self.url = reverse('confirm-dose', kwargs={'treatment_id': str(self.treatment.id)})
+
+    def test_confirm_dose_success(self):
+        """Confirma dose com sucesso."""
+        payload = {'schedule_id': str(self.schedule.id)}
+        response = self.client.post(self.url, payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.schedule.refresh_from_db()
+        self.assertEqual(self.schedule.status, StatusTreatmentSchedules.TOMADO)
+        self.assertIsNotNone(self.schedule.taken_datetime)
+        self.assertEqual(self.schedule.administered_by_user, self.user)
+        self.treatment.refresh_from_db()
+        self.assertEqual(self.treatment.inventory_remaining_units, 9)
+
+    def test_confirm_dose_out_of_tolerance(self):
+        """Confirma dose fora da janela de tolerância."""
+        # Ajusta o scheduled_datetime para mais de 120 min atrás
+        self.schedule.scheduled_datetime = timezone.now() - timedelta(hours=3)
+        self.schedule.save()
+        payload = {'schedule_id': str(self.schedule.id)}
+        response = self.client.post(self.url, payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('janela de tolerância', str(response.data))
+        self.schedule.refresh_from_db()
+        self.assertEqual(self.schedule.status, StatusTreatmentSchedules.FALHADO)
+
+    def test_confirm_dose_insufficient_stock(self):
+        """Confirma dose com estoque insuficiente."""
+        self.treatment.inventory_remaining_units = 0
+        self.treatment.save()
+        payload = {'schedule_id': str(self.schedule.id)}
+        response = self.client.post(self.url, payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('insuficiente', str(response.data))
+
+    def test_confirm_dose_already_taken(self):
+        """Confirma dose já tomada."""
+        self.schedule.status = StatusTreatmentSchedules.TOMADO
+        self.schedule.save()
+        payload = {'schedule_id': str(self.schedule.id)}
+        response = self.client.post(self.url, payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('já foi', str(response.data))
+
+    def test_confirm_dose_unauthorized(self):
+        """Usuário sem permissão não pode confirmar."""
+        other_user = User.objects.create_user(email='other@test.com', password='pass')
+        self.client.force_authenticate(user=other_user)
+        payload = {'schedule_id': str(self.schedule.id)}
+        response = self.client.post(self.url, payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
