@@ -86,6 +86,7 @@ MIDDLEWARE = [
     'allauth.account.middleware.AccountMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'core.middleware.FingerprintMiddleware',
 ]
 
 ACCOUNT_ADAPTER = 'apps.users.adapters.NoSessionAccountAdapter'
@@ -228,9 +229,9 @@ SIMPLE_JWT = {
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
         'APP': {
-            'client_id': os.getenv('GOOGLE_CLIENT_ID'),
-            'secret': os.getenv('GOOGLE_CLIENT_SECRET'),
-            'key': ''
+            'client_id': os.getenv('GOOGLE_CLIENT_ID', ''),
+            'secret': os.getenv('GOOGLE_CLIENT_SECRET', ''),
+            'key': '',
         },
         'SCOPE': [
             'profile',
@@ -242,10 +243,6 @@ SOCIALACCOUNT_PROVIDERS = {
         'OAUTH_PKCE_ENABLED': True,
     },
     'facebook': {
-        'APP': {
-            'client_id': os.getenv('FACEBOOK_CLIENT_ID'),
-            'secret': os.getenv('FACEBOOK_CLIENT_SECRET'),
-        },
         'METHOD': 'oauth2',
         'SCOPE': ['email', 'public_profile'],
         'FIELDS': [
@@ -260,19 +257,10 @@ SOCIALACCOUNT_PROVIDERS = {
         'VERSION': 'v13.0',
     },
     'microsoft': {
-        'APP': {
-            'client_id': os.getenv('MICROSOFT_CLIENT_ID'),
-            'secret': os.getenv('MICROSOFT_CLIENT_SECRET'),
-        },
         'SCOPE': ['User.Read'],
     },
     'apple': {
-        'APP': {
-            'client_id': os.getenv('APPLE_CLIENT_ID'),     # Services ID do Apple Developer
-            'secret': os.getenv('APPLE_KEY_ID'),          # Key ID (ex: 8KXXXXXX)
-            'key': os.getenv('APPLE_TEAM_ID'),            # Team ID (ex: DEFXXXXXX)
-            'certificate_key': os.getenv('APPLE_PRIVATE_KEY_CONTENT'), # Conteúdo do arquivo .p8
-        }
+        'SCOPE': ['name', 'email'],
     }
 }
 
