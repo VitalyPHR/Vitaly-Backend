@@ -21,7 +21,9 @@ class TreatmentListCreateView(generics.ListCreateAPIView):
         profile = serializer.validated_data.get('profile')
         if profile.owner_user != self.request.user:
             raise PermissionDenied("Você não tem permissão para criar tratamentos para este perfil.")
-        serializer.save()
+            
+        treatment = serializer.save()
+        treatment.generate_schedules()
 
 
 class TreatmentDetailView(generics.RetrieveUpdateDestroyAPIView):

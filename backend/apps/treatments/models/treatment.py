@@ -3,6 +3,8 @@ from django.db import models
 from django.contrib.postgres.fields import ArrayField
 from django.conf import settings
 from common.models import SoftDeleteModel
+from django.utils import timezone
+from datetime import datetime, timedelta
 
 
 
@@ -53,6 +55,69 @@ class Treatment(SoftDeleteModel):
         for schedule in self.schedules.all():
             schedule.delete()
         super().delete(using=using, keep_parents=keep_parents)
+    
+
+    def generate_schedules(self):
+        """
+        Gera os TreatmentSchedule com base no modo de agendamento.
+        Remove schedules antigos e recria (para evitar duplicidade em updates).
+        """
+       
+        from apps.treatments.models import TreatmentSchedule, StatusTreatmentSchedules
+        
+        # Remove todos os schedules antigos
+        self.schedules.all().delete()
+
+        schedules = []
+        start = self.start_datetime
+        end = self.end_datetime
+
+        # Se não houver end_datetime, considera apenas a primeira dose (start)
+        if not end:
+            end = start
+
+        if self.scheduling_mode == SchedulingMode.HORARIO_FIXO and self.specific_times:
+            # Converte os horários (strings "HH:MM") para objetos time
+            time_list = []
+            for t in self.specific_times:
+                try:
+                    time_list.append(datetime.strptime(t, "%H:%M").time())
+                except ValueError:
+                    # Se o formato for inválido, tenta "HH:MM:SS"
+                    time_list.append(datetime.strptime(t, "%H:%M:%S").time())
+
+            current_day = start.date()
+            while current_day <= end.date():
+                for t in time_list:
+                    dt = datetime.combine(current_day, t)
+                    # Se start for timezone-aware, torna dt também
+                    if timezone.is_aware(start):
+                        dt = timezone.make_aware(dt, timezone.get_current_timezone())
+                    # Verifica se está dentro do intervalo (incluindo start e end)
+                    if start <= dt <= end:
+                        schedules.append(TreatmentSchedule(
+                            treatment=self,
+                            scheduled_datetime=dt,
+                            status=StatusTreatmentSchedules.PENDENTE
+                        ))
+                current_day += timedelta(days=1)
+
+        elif self.scheduling_mode == SchedulingMode.A_PARTIR_ULTIMA_DOSE and self.interval_minutes:
+            # Gera a primeira dose na start_datetime
+            current = start
+            while current < end:
+                schedules.append(TreatmentSchedule(
+                    treatment=self,
+                    scheduled_datetime=current,
+                    status=StatusTreatmentSchedules.PENDENTE
+                ))
+                current += timedelta(minutes=self.interval_minutes)
+
+        # Se não houver schedules (ex: modo vazio ou sem dados), não cria nada.
+        if schedules:
+            TreatmentSchedule.objects.bulk_create(schedules)
+
+        return schedules
     
     
     def __str__(self):
