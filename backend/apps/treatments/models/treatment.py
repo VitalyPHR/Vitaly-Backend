@@ -2,6 +2,8 @@ import uuid
 from django.db import models
 from django.contrib.postgres.fields import ArrayField
 from django.conf import settings
+from common.models import SoftDeleteModel
+
 
 
 class StatusTreatments(models.TextChoices):
@@ -9,13 +11,15 @@ class StatusTreatments(models.TextChoices):
     PAUSADO = 'PAUSADO', 'Pausado'
     CONCLUIDO = 'CONCLUIDO', 'Concluído'
 
+
 class SchedulingMode(models.TextChoices):
     HORARIO_FIXO = 'HORARIO_FIXO', 'Horário Fixo'
     A_PARTIR_ULTIMA_DOSE = 'A_PARTIR_ULTIMA_DOSE', 'A Partir da Última Dose'
 
-class Treatment(models.Model):
+
+class Treatment(SoftDeleteModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    profile = models.ForeignKey('records.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='treatments')
+    profile = models.ForeignKey('users.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='treatments')
     medication = models.ForeignKey('MedicationsCatalog', on_delete=models.SET_NULL, null=True, blank=True, db_column='medication_id', related_name='treatments')
     custom_medication_name = models.CharField(max_length=255, null=True, blank=True)
     source_document = models.ForeignKey('records.MedicalDocument', on_delete=models.SET_NULL, null=True, blank=True, db_column='source_document_id', related_name='treatments')
@@ -43,3 +47,9 @@ class Treatment(models.Model):
             models.Index(fields=['profile', 'status'], name='idx_treatments_prof_status'),
             models.Index(fields=['profile'], name='idx_treatments_prof_active', condition=models.Q(status='ATIVO')),
         ]
+
+    def delete(self, using=None, keep_parents=False):
+        # Soft delete todos os schedules associados
+        for schedule in self.schedules.all():
+            schedule.delete()
+        super().delete(using=using, keep_parents=keep_parents)

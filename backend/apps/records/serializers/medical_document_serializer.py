@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from apps.records.models.medical_document import MedicalDocument
+from apps.records.models import MedicalDocument
 
 
 class MedicalDocumentUploadSerializer(serializers.ModelSerializer):

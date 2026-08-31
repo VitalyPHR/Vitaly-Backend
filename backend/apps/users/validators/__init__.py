@@ -1,0 +1,4 @@
+from .cpf_validator import validar_cpf
+from .gender_biologic_validator import validate_gender_biologic
+from .email_validator import validar_email
+from .date_of_birth_validator import validar_date_of_birth

@@ -9,11 +9,14 @@ class AuditAction(models.TextChoices):
     EDICAO = 'EDICAO', 'Edição'
     EXCLUSAO = 'EXCLUSAO', 'Exclusão'
     COMPARTILHAMENTO = 'COMPARTILHAMENTO', 'Compartilhamento'
+    LOGIN = 'LOGIN', 'Login'          # Adicione se quiser
+    LOGOUT = 'LOGOUT', 'Logout'       # Adicione se quiser
+    REGISTRO = 'REGISTRO', 'Registro'
 
 class AccessAuditLog(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     acting_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, db_column='acting_user_id', related_name='audit_actions')
-    profile = models.ForeignKey('records.Profile', on_delete=models.SET_NULL, null=True, blank=True, db_column='profile_id', related_name='audit_logs')
+    profile = models.ForeignKey('users.Profile', on_delete=models.SET_NULL, null=True, blank=True, db_column='profile_id', related_name='audit_logs')
     action = models.CharField(max_length=50, choices=AuditAction.choices)
     resource_type = models.CharField(max_length=100)
     resource_id = models.UUIDField(null=True, blank=True)

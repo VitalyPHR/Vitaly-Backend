@@ -1,0 +1,83 @@
+from rest_framework import permissions
+from apps.users.models import UserRoles, ConsentType, ConsentRecord
+import hashlib
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+class FingerprintPermission(permissions.BasePermission):
+    """
+    Permissão que valida o fingerprint do dispositivo.
+    """
+    def has_permission(self, request, view):
+        # Ignora endpoints de autenticação (login, refresh, registro, etc.)
+        if request.path.startswith('/api/auth/'):
+            return True
+
+        # Se o usuário não está autenticado, a permissão IsAuthenticated já barrará,
+        # mas retornamos True aqui para não conflitar (deixamos o IsAuthenticated tratar)
+        if not request.user or not request.user.is_authenticated:
+            return True
+
+        # Validação do fingerprint
+        raw_fingerprint = request.COOKIES.get('vitaly_fingerprint')
+        if not raw_fingerprint:
+            logger.warning(f"Fingerprint ausente para usuário {request.user.email}")
+            return False
+
+        token = request.auth
+        if not token:
+            return False
+
+        try:
+            fingerprint_hash_from_token = token.payload.get('fingerprint_hash')
+            if not fingerprint_hash_from_token:
+                logger.warning(f"Token sem fingerprint para usuário {request.user.email}")
+                return False
+            computed_hash = hashlib.sha256(raw_fingerprint.encode()).hexdigest()
+            if computed_hash != fingerprint_hash_from_token:
+                logger.warning(f"Fingerprint mismatch para usuário {request.user.email}")
+                return False
+            return True
+        except Exception as e:
+            logger.error(f"Erro ao validar fingerprint: {e}")
+            return False
+
+class IsSelfOrAdmin(permissions.BasePermission):
+    """
+    Permite acesso apenas se o usuário logado for o próprio dono da conta ou um Admin.
+    """
+    def has_object_permission(self, request, view, obj):
+        if not request.user or not request.user.is_authenticated:
+            return False
+            
+        return obj == request.user or request.user.role == UserRoles.ADMIN or request.user.is_staff
+
+
+class IsAdminUserRole(permissions.BasePermission):
+    """
+    Permite acesso apenas a usuários com o papel ADMIN no modelo.
+    """
+    def has_permission(self, request, view):
+        return bool(
+            request.user and 
+            request.user.is_authenticated and 
+            (request.user.role == UserRoles.ADMIN or request.user.is_staff)
+        )
+
+
+class HasHealthDataConsent(permissions.BasePermission):
+    """
+    Garante que o usuário possui um consentimento ativo (não revogado) 
+    para processamento de DADOS SENSÍVEIS DE SAÚDE.
+    """
+    def has_permission(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return False
+            
+        return ConsentRecord.objects.filter(
+            user=request.user,
+            consent_type=ConsentType.DADOS_SENSIVEIS_SAUDE,
+            revoked_at__isnull=True
+        ).exists()  

@@ -1,6 +1,7 @@
 import uuid
 from django.db import models
 from django.conf import settings
+from common.models import SoftDeleteModel
 
 
 class DocumentTypes(models.TextChoices):
@@ -17,9 +18,9 @@ class ProcessedStatus(models.TextChoices):
     FAILED = 'FAILED', 'Falhou'
 
 
-class MedicalDocument(models.Model):
+class MedicalDocument(SoftDeleteModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    profile = models.ForeignKey('Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='medical_documents')
+    profile = models.ForeignKey('users.Profile', on_delete=models.CASCADE, db_column='profile_id', related_name='medical_documents')
     uploaded_by_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, db_column='uploaded_by_user_id', related_name='uploaded_documents')
     
     document_type = models.CharField(max_length=50, choices=DocumentTypes.choices)
@@ -28,14 +29,14 @@ class MedicalDocument(models.Model):
     # Campo oficial integrado ao MinIO/S3
     file = models.FileField(upload_to='medical_docs/%Y/%m/', null=True, blank=True)  # Armazena o caminho do arquivo no MinIO/S3
     
-    content_hash = models.BinaryField(unique=True) # BYTEA no Postgres
+    content_hash = models.BinaryField(unique=False) # BYTEA no Postgres
     document_date = models.DateField(null=True, blank=True)
     issuing_doctor_name = models.CharField(max_length=255, null=True, blank=True)
     issuing_institution = models.CharField(max_length=255, null=True, blank=True)
     is_processed_by_ai = models.BooleanField(default=False)
     processed_status = models.CharField(max_length=50, choices=ProcessedStatus.choices, default=ProcessedStatus.PENDING)
     uploaded_at = models.DateTimeField(auto_now_add=True)
-    deleted_at = models.DateTimeField(null=True, blank=True)
+    
 
     @property
     def storage_url(self):
@@ -46,6 +47,13 @@ class MedicalDocument(models.Model):
 
     class Meta:
         db_table = 'medical_documents'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['content_hash'],
+                condition=models.Q(deleted_at__isnull=True),
+                name='idx_medical_docs_hash_unique_active'
+            )
+        ]
         indexes = [
             models.Index(fields=['profile'], name='idx_medical_docs_profile', condition=models.Q(deleted_at__isnull=True)),
             models.Index(fields=['processed_status'], name='idx_medical_docs_pending', condition=models.Q(processed_status='PENDING')),
