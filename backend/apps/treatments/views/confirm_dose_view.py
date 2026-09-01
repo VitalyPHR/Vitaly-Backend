@@ -89,6 +89,18 @@ class ConfirmDoseView(generics.GenericAPIView):
                     {"detail": f"Estoque insuficiente. Disponível: {treatment.inventory_remaining_units}, necessário: {units_needed}."},
                     status=status.HTTP_400_BAD_REQUEST
                 )
+        
+
+        low_stock_warning = None
+        if treatment.inventory_remaining_units is not None:
+            if treatment.inventory_alert_threshold is not None:
+                if treatment.inventory_remaining_units <= treatment.inventory_alert_threshold:
+                    low_stock_warning = (
+                        f"Estoque baixo! Restam apenas {treatment.inventory_remaining_units} unidades "
+                        f"de {treatment.medication or treatment.custom_medication_name}. "
+                        "Considere repor o estoque."
+                    )
+
 
         # Tudo ok – atualiza a dose
         with transaction.atomic():
@@ -102,7 +114,11 @@ class ConfirmDoseView(generics.GenericAPIView):
                 treatment.inventory_remaining_units -= units_needed
                 treatment.save()
 
+
         # Retorna o schedule atualizado
         from apps.treatments.serializers import TreatmentScheduleSerializer
         response_serializer = TreatmentScheduleSerializer(schedule)
-        return Response(response_serializer.data, status=status.HTTP_200_OK)
+        response_data = response_serializer.data
+        if low_stock_warning:
+                response_data['warning'] = low_stock_warning
+        return Response(response_data, status=status.HTTP_200_OK)

@@ -93,3 +93,26 @@ class ConfirmDoseTest(TestCase):
         payload = {'schedule_id': str(self.schedule.id)}
         response = self.client.post(self.url, payload, format='json')
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+    
+
+    def test_confirm_dose_low_stock_warning(self):
+        """Confirma dose e verifica se aviso de estoque baixo é retornado."""
+        self.treatment.inventory_remaining_units = 2
+        self.treatment.inventory_alert_threshold = 3
+        self.treatment.save()
+        payload = {'schedule_id': str(self.schedule.id)}
+        response = self.client.post(self.url, payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn('warning', response.data)
+        self.assertIn('Estoque baixo', response.data['warning'])
+        self.treatment.refresh_from_db()
+        self.assertEqual(self.treatment.inventory_remaining_units, 1)
+
+    
+    def test_stock_endpoint(self):
+        """Testa o endpoint de consulta de estoque."""
+        url = reverse('treatment-stock', kwargs={'id': str(self.treatment.id)})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['inventory_remaining_units'], 10)
+        self.assertEqual(response.data['stock_status'], 'estoque_ok')
