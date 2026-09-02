@@ -29,10 +29,10 @@ logger = logging.getLogger(__name__)
 # ============================================================
 ADAPTER_MAP = {
     'google': GoogleOAuth2Adapter,
-    'facebook': FacebookOAuth2Adapter,
-    'apple': AppleOAuth2Adapter,
+    
 }
-
+""" facebook: FacebookOAuth2Adapter,
+    apple: AppleOAuth2Adapter, Depois adicionar isso quando for fazendo """
 
 class CustomSocialLoginView(APIView):
     permission_classes = [AllowAny]
