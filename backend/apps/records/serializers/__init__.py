@@ -1,0 +1,1 @@
+from .vaccination_record_serializer import VaccinationRecordSerializer
