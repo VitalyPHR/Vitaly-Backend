@@ -20,3 +20,7 @@ class MedicationInteraction(models.Model):
         constraints = [
             models.CheckConstraint(check=~models.Q(medication_a=models.F('medication_b')), name='check_medication_not_equal')
         ]
+    
+    
+    def __str__(self):
+        return f"{self.medication_a} ↔ {self.medication_b}"

@@ -10,3 +10,9 @@ class MedicationsCatalog(models.Model):
 
     class Meta:
         db_table = 'medications_catalog'
+        verbose_name = 'Medicamento'
+        verbose_name_plural = 'Catálogo de Medicamentos'
+    
+    
+    def __str__(self):
+        return self.commercial_name

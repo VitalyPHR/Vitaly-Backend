@@ -21,6 +21,14 @@ urlpatterns = [
     # perfis
     path('api/profiles/', include('apps.users.routes.profiles.urls')),
     
+    # tratamentos
+    path('api/treatments/', include('apps.treatments.routes.treatments.urls')),
+
+    # medicaments
+    path('api/medications/', include('apps.treatments.routes.medications.urls')),
+    
+    
+    
     # documentação
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/swagger/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
