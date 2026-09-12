@@ -30,6 +30,9 @@ urlpatterns = [
     # vacinas
     path('api/vaccinations/', include('apps.records.routes.vaccination.urls')),
     
+    # documentos médicos
+    path('api/documents/', include('apps.records.routes.medicalDocuments.urls')),
+    
     
     
     # documentação

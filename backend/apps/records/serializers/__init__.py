@@ -1,1 +1,2 @@
 from .vaccination_record_serializer import VaccinationRecordSerializer
+from .medical_document_serializer import *
