@@ -1,0 +1,1 @@
+from .medical_document_view import *
