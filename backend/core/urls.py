@@ -33,6 +33,9 @@ urlpatterns = [
     # documentos médicos
     path('api/documents/', include('apps.records.routes.medicalDocuments.urls')),
     
+    # emergências
+    path('api/emergency/', include('apps.emergency.urls')),
+    
     
     
     # documentação

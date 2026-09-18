@@ -10,4 +10,4 @@ class EmergencyContactSerializer(serializers.ModelSerializer):
             'phone_secondary', 'relationship', 'priority_order',
             'created_at', 'updated_at',
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'profile', 'created_at', 'updated_at']
