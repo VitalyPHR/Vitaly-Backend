@@ -14,6 +14,10 @@ class FingerprintPermission(permissions.BasePermission):
         # Ignora endpoints de autenticação (login, refresh, registro, etc.)
         if request.path.startswith('/api/auth/'):
             return True
+        
+        
+        if request.path.startswith('/api/public/'):
+            return True
 
         # Se o usuário não está autenticado, a permissão IsAuthenticated já barrará,
         # mas retornamos True aqui para não conflitar (deixamos o IsAuthenticated tratar)

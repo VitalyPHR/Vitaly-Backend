@@ -2,8 +2,9 @@ from rest_framework import serializers
 from apps.emergency.models import EmergencyProfile, EmergencyContact
 from apps.emergency.serializers import EmergencyContactSerializer
 
+
 class EmergencyProfileSerializer(serializers.ModelSerializer):
-    contacts = EmergencyContactSerializer(many=True, read_only=True)
+    contacts = EmergencyContactSerializer(source='profile.emergency_contacts', many=True, read_only=True)
     profile_name = serializers.CharField(source='profile.full_name', read_only=True)
 
     class Meta:
@@ -18,7 +19,7 @@ class EmergencyProfileSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'public_token', 'last_updated_at']
         
-        
+    
     
 class EmergencyProfileUpdateSerializer(serializers.ModelSerializer):
     class Meta:
@@ -35,7 +36,11 @@ class EmergencyProfilePublicSerializer(serializers.ModelSerializer):
     """
     Serializer para acesso público (RN02): retorna apenas dados críticos.
     """
-    contacts = EmergencyContactSerializer(many=True, read_only=True)
+    contacts = EmergencyContactSerializer(
+        source='profile.emergency_contacts',
+        many=True,
+        read_only=True
+    )
     profile_name = serializers.CharField(source='profile.full_name', read_only=True)
 
     class Meta:

@@ -4,6 +4,7 @@ from apps.users.views import CustomLoginView, CustomLogoutView, CustomRegisterVi
 from apps.users.views.password_reset_confirm_view import PasswordResetConfirmView as CustomPasswordResetConfirmView
 from dj_rest_auth.views import PasswordChangeView, UserDetailsView
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
+from apps.emergency.views import PublicEmergencyProfileView
 
 
 urlpatterns = [
@@ -35,6 +36,9 @@ urlpatterns = [
     
     # emergências
     path('api/emergency/', include('apps.emergency.urls')),
+    
+    # Acesso Público (sem login) - caminho fora do /api/auth/
+    path('api/public/emergency/<str:token>/', PublicEmergencyProfileView.as_view(), name='public-emergency-profile'),
     
     
     

@@ -18,3 +18,4 @@ google-cloud-vision==3.4.0
 google-api-core==2.11.1
 grpcio==1.59.3
 grpcio-status==1.59.3
+qrcode[pil]==7.4.2
