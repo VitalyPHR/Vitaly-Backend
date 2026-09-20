@@ -10,6 +10,9 @@ from apps.emergency.models import (
     StatusSosEvents,
 )
 from apps.users.models import Profile
+from apps.emergency.tasks import dispatch_sos_notifications
+from apps.sharing.models import AuditAction
+from common.services import log_audit_action
 
 
 def generate_unique_public_token() -> str:
@@ -58,6 +61,7 @@ def trigger_sos_alert(
     latitude=None,
     longitude=None,
     accuracy_meters: int = None,
+    triggered_by_user=None
 ) -> SosEventsLog:
     """
     1. Registra o evento de SOS.
@@ -81,6 +85,18 @@ def trigger_sos_alert(
     
     if notifications:
         SosNotification.objects.bulk_create(notifications)
+    
+    
+    log_audit_action(
+        acting_user=triggered_by_user or profile.owner_user,
+        action=AuditAction.CRIACAO,
+        resource_type='SOS_EVENT',
+        resource_id=sos_event.id,
+    )
+        
+    transaction.on_commit(
+        lambda: dispatch_sos_notifications.delay(str(sos_event.id))
+    )
 
     return sos_event
 
