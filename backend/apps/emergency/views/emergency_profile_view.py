@@ -12,6 +12,11 @@ from apps.emergency.serializers import (
     EmergencyProfileUpdateSerializer,
 )
 from apps.records.permissions import HasProfileAccess
+from django.core.cache import cache
+from apps.emergency.cache import (
+    key_token, key_profile,
+    EMERGENCY_TOKEN_TTL, EMERGENCY_PROFILE_TTL,
+)
 
 
 def generate_unique_public_token() -> str:
@@ -53,10 +58,17 @@ class EmergencyProfileTokenView(APIView):
     Retorna o token público do perfil de emergência.
     Se ainda não existir, gera um novo.
     Apenas o dono/cuidador com acesso pode solicitar.
+    Cacheado por 1 hora (invalidação automática em alterações via signals)
     """
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, profile_id):
+        # Cache por profile_id
+        cache_key = key_token(profile_id)
+        cached = cache.get(cache_key)
+        if cached:
+            return Response(cached, status=status.HTTP_200_OK)
+
         profile = get_object_or_404(Profile, id=profile_id)
         if not HasProfileAccess().has_object_permission(request, self, profile):
             raise PermissionDenied("Você não tem permissão para acessar este perfil.")
@@ -65,18 +77,17 @@ class EmergencyProfileTokenView(APIView):
             profile=profile,
             defaults={'public_token': generate_unique_public_token()}
         )
-
-        # Se existia mas está sem token (edge case), gera
         if not emergency_profile.public_token:
             emergency_profile.public_token = generate_unique_public_token()
             emergency_profile.save(update_fields=['public_token'])
 
-        return Response({
+        data = {
             'public_token': emergency_profile.public_token,
             'profile_id': str(profile.id),
             'profile_name': profile.full_name,
-        })    
-
+        }
+        cache.set(cache_key, data, timeout=EMERGENCY_TOKEN_TTL)
+        return Response(data)  
 
     
 class EmergencyProfileQRCodeView(APIView):

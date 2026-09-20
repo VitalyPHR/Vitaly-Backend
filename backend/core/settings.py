@@ -154,6 +154,8 @@ CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.redis.RedisCache',
         'LOCATION': os.getenv('REDIS_URL'),
+        'KEY_PREFIX': 'vitaly',
+        'TIMEOUT': 300, # 5 min padrão (pode ser sobrescrito em cada view)
     }
 }
 
