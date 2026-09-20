@@ -10,6 +10,7 @@ from apps.emergency.serializers import (
     SosEventSerializer,
     SosTriggerSerializer,
     SosResolveSerializer,
+    SosNotificationSerializer,
 )
 from apps.emergency.services.emergency_services import (
     trigger_sos_alert,
@@ -43,6 +44,7 @@ class SosTriggerView(APIView):
             latitude=serializer.validated_data.get('latitude'),
             longitude=serializer.validated_data.get('longitude'),
             accuracy_meters=serializer.validated_data.get('accuracy_meters'),
+            triggered_by_user=request.user,
         )
 
         return Response(
@@ -125,3 +127,41 @@ class SosEventResolveView(APIView):
             )
 
         return Response(SosEventSerializer(event).data, status=status.HTTP_200_OK)
+
+
+class SosEventNotificationsReportView(APIView):
+    """
+    Retorna um relatório detalhado das notificações de um evento SOS:
+    - Quem foi notificado
+    - Status de cada envio (ENVIADO/ENTREGUE/FALHOU)
+    - Erros (se houver)
+    - Retries
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, id, *args, **kwargs):
+        event = get_object_or_404(SosEventsLog, id=id)
+
+        if not HasProfileAccess().has_object_permission(request, self, event.profile):
+            raise PermissionDenied("Você não tem permissão para acessar este evento.")
+
+        notifications = event.notifications.select_related('emergency_contact').all()
+
+        total = notifications.count()
+        delivered = notifications.filter(delivery_status='ENTREGUE').count()
+        failed = notifications.filter(delivery_status='FALHOU').count()
+        pending = notifications.filter(delivery_status='ENVIADO').count()
+
+        return Response({
+            'event_id': str(event.id),
+            'profile_name': event.profile.full_name,
+            'event_datetime': event.event_datetime,
+            'status': event.status,
+            'summary': {
+                'total': total,
+                'delivered': delivered,
+                'failed': failed,
+                'pending': pending,
+            },
+            'notifications': SosNotificationSerializer(notifications, many=True).data,
+        })

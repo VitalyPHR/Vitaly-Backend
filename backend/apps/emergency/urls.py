@@ -14,7 +14,8 @@ from apps.emergency.views import (
     SosTriggerView,
     SosEventListView,
     SosEventDetailView,
-    SosEventResolveView
+    SosEventResolveView,
+    SosEventNotificationsReportView,
 )
 
 urlpatterns = [
@@ -32,5 +33,6 @@ urlpatterns = [
     path('sos/trigger/', SosTriggerView.as_view(), name='sos-trigger'),
     path('sos/events/', SosEventListView.as_view(), name='sos-event-list'),
     path('sos/events/<uuid:id>/', SosEventDetailView.as_view(), name='sos-event-detail'),
-    path('emergency/sos/events/<uuid:id>/resolve/', SosEventResolveView.as_view(), name='sos-event-resolve'),
+    path('sos/events/<uuid:id>/resolve/', SosEventResolveView.as_view(), name='sos-event-resolve'),
+    path('sos/events/<uuid:id>/notifications/', SosEventNotificationsReportView.as_view(), name='sos-event-notifications-report'),
 ]

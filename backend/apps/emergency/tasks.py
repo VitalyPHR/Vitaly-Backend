@@ -27,9 +27,10 @@ def send_sos_email_notification(self, notification_id):
 
     contact = notification.emergency_contact
     if not contact or not contact.phone_number:
-        logger.warning(f"Notificação {notification_id} sem contato válido.")
         notification.delivery_status = NotificationDeliveryStatus.FALHOU
-        notification.save(update_fields=['delivery_status'])
+        notification.error_message = "Contato inválido ou sem telefone."
+        notification.last_attempt_at = timezone.now()
+        notification.save(update_fields=['delivery_status', 'error_message', 'last_attempt_at'])
         return
 
     sos_event = notification.sos_event
@@ -60,11 +61,7 @@ Esta é uma mensagem automática do Vitaly - Health Track.
 """
 
     try:
-        # ⚠️ Como o contato de emergência não tem email cadastrado no modelo,
-        # enviamos para o email do dono do perfil (para testes).
-        # Em produção, use SMS ou adicione o email ao EmergencyContact.
         recipient_email = profile.owner_user.email
-
         send_mail(
             subject=subject,
             message=message,
@@ -74,13 +71,19 @@ Esta é uma mensagem automática do Vitaly - Health Track.
         )
 
         notification.delivery_status = NotificationDeliveryStatus.ENTREGUE
-        notification.save(update_fields=['delivery_status'])
+        notification.last_attempt_at = timezone.now()
+        notification.error_message = None
+        notification.save(update_fields=['delivery_status', 'last_attempt_at', 'error_message'])
         logger.info(f"SOS email enviado para {recipient_email} (notif {notification_id})")
 
     except Exception as exc:
-        logger.exception(f"Erro ao enviar SOS email (notif {notification_id}): {exc}")
+        notification.retry_count = (notification.retry_count or 0) + 1
+        notification.last_attempt_at = timezone.now()
+        notification.error_message = str(exc)[:500]
         notification.delivery_status = NotificationDeliveryStatus.FALHOU
-        notification.save(update_fields=['delivery_status'])
+        notification.save(update_fields=[
+            'retry_count', 'last_attempt_at', 'error_message', 'delivery_status',
+        ])
         raise self.retry(exc=exc)
 
 

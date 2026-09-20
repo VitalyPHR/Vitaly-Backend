@@ -14,7 +14,8 @@ from .sos_events_log_view import (
     SosTriggerView,
     SosEventListView,
     SosEventDetailView,
-    SosEventResolveView
+    SosEventResolveView,
+    SosEventNotificationsReportView
 )
 
 __all__ = [
@@ -28,4 +29,5 @@ __all__ = [
     'SosEventListView',
     'SosEventDetailView',
     'SosEventResolveView',
+    'SosEventNotificationsReportView',
 ]
