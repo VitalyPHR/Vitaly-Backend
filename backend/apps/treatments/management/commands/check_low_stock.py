@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 from apps.treatments.models import Treatment, StatusTreatments
 from apps.users.models import Profile
-from apps.sharing.models import CaregiverLink, StatusCaregiver
+from apps.records.models import CaregiverLink, StatusCaregiver
 import logging
 
 logger = logging.getLogger(__name__)
