@@ -10,6 +10,7 @@ from apps.emergency.models import (
     StatusSosEvents,
 )
 from apps.users.models import Profile
+from apps.emergency.tasks import dispatch_sos_notifications
 
 
 def generate_unique_public_token() -> str:
@@ -81,6 +82,10 @@ def trigger_sos_alert(
     
     if notifications:
         SosNotification.objects.bulk_create(notifications)
+        
+    transaction.on_commit(
+        lambda: dispatch_sos_notifications.delay(str(sos_event.id))
+    )
 
     return sos_event
 

@@ -9,6 +9,13 @@ from apps.emergency.views import (
     EmergencyContactListCreateView,
     EmergencyContactDetailView,
 )
+from apps.emergency.views import (
+    # SOS
+    SosTriggerView,
+    SosEventListView,
+    SosEventDetailView,
+    SosEventResolveView
+)
 
 urlpatterns = [
     
@@ -20,4 +27,10 @@ urlpatterns = [
     # Contatos
     path('profiles/<uuid:profile_id>/contacts/', EmergencyContactListCreateView.as_view(), name='emergency-contact-list-create'),
     path('contacts/<uuid:id>/', EmergencyContactDetailView.as_view(), name='emergency-contact-detail'),
+    
+    # SOS
+    path('sos/trigger/', SosTriggerView.as_view(), name='sos-trigger'),
+    path('sos/events/', SosEventListView.as_view(), name='sos-event-list'),
+    path('sos/events/<uuid:id>/', SosEventDetailView.as_view(), name='sos-event-detail'),
+    path('emergency/sos/events/<uuid:id>/resolve/', SosEventResolveView.as_view(), name='sos-event-resolve'),
 ]

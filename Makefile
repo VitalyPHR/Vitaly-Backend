@@ -39,6 +39,9 @@ migrate: ## Executa as migrações no Django
 superuser: ## Cria um superusuário no Django
 	docker compose exec backend python manage.py createsuperuser
 
+backend-bash:
+	docker compose exec backend bash
+
 test-backend: ## Executa os testes automatizados do Django
 	docker compose exec backend python manage.py test
 
