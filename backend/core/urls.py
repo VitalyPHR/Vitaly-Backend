@@ -40,6 +40,9 @@ urlpatterns = [
     # Acesso Público (sem login) - caminho fora do /api/auth/
     path('api/public/emergency/<str:token>/', PublicEmergencyProfileView.as_view(), name='public-emergency-profile'),
     
+    # resultados de exames
+    path('api/lab-results/', include('apps.records.routes.lab_result.urls')),
+    
     
     
     # documentação

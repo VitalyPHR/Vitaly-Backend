@@ -1,2 +1,3 @@
 from .vaccination_record_serializer import VaccinationRecordSerializer
 from .medical_document_serializer import *
+from .lab_result_serializer import LabResultSerializer
