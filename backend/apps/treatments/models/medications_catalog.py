@@ -2,17 +2,82 @@ import uuid
 from django.db import models
 
 
+class ProductType(models.TextChoices):
+    """Tipos de produto conforme a ANVISA."""
+    NOVO = 'NOVO', 'Novo'
+    BIOLOGICO = 'BIOLOGICO', 'Biológico'
+    SIMILAR = 'SIMILAR', 'Similar'
+    GENÉRICO = 'GENÉRICO', 'Genérico'
+    ESPECÍFICO = 'ESPECÍFICO', 'Específico'
+    FITOTERÁPICO = 'FITOTERÁPICO', 'Fitoterápico'
+    OUTRO = 'OUTRO', 'Outro'
+
+
+class PrescriptionType(models.TextChoices):
+    """Tipos de tarja conforme a ANVISA."""
+    SEM_TARJA = 'SEM_TARJA', 'Sem Tarja'          # venda livre
+    VERMELHA = 'VERMELHA', 'Tarja Vermelha'        # prescrição obrigatória
+    PRETA = 'PRETA', 'Tarja Preta'                 # controlado
+    AMARELA = 'AMARELA', 'Tarja Amarela'           # genérico (raro)
+    OUTRA = 'OUTRA', 'Outra'
+
+
 class MedicationsCatalog(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     commercial_name = models.CharField(max_length=255)
     active_principle = models.CharField(max_length=255)
     package_insert_text = models.TextField(null=True, blank=True)
 
+    # REGISTRO ANVISA
+    anvisa_registration = models.CharField(
+        max_length=20, null=True, blank=True,
+        unique=True, db_index=True,
+        help_text="Número de registro do produto na ANVISA (coluna REGISTRO)"
+    )
+    
+    # LABORATORIO
+    manufacturer = models.CharField(
+        max_length=255, null=True, blank=True,
+        help_text="Laboratório fabricante (coluna LABORATÓRIO)"
+    )
+    
+    # APRESENTAÇÃO
+    presentation = models.CharField(
+        max_length=255, null=True, blank=True,
+        help_text="Forma farmacêutica e dosagem (coluna APRESENTAÇÃO)"
+    )
+    
+    # CLASSE TERAPÊUTICA
+    therapeutic_class = models.CharField(
+        max_length=255, null=True, blank=True,
+        db_index=True,
+        help_text="Classe terapêutica (coluna CLASSE TERAPÊUTICA)"
+    )
+    
+    # TIPO DE PRODUTO
+    product_type = models.CharField(
+        max_length=50, choices=ProductType.choices,
+        default=ProductType.OUTRO,
+        db_index=True,
+        help_text="Tipo do produto (coluna TIPO DE PRODUTO)"
+    )
+    
+    # TARJA
+    prescription_type = models.CharField(
+        max_length=50, choices=PrescriptionType.choices,
+        default=PrescriptionType.SEM_TARJA,
+        db_index=True,
+        help_text="Tarja do medicamento (coluna TARJA)"
+    )
+
     class Meta:
         db_table = 'medications_catalog'
         verbose_name = 'Medicamento'
         verbose_name_plural = 'Catálogo de Medicamentos'
-    
-    
+        indexes = [
+            models.Index(fields=['active_principle'], name='idx_medcatalog_active'),
+            models.Index(fields=['commercial_name'], name='idx_medcatalog_commercial'),
+        ]
+
     def __str__(self):
-        return self.commercial_name
+        return f"{self.commercial_name} ({self.active_principle})"
