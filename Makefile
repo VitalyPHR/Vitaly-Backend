@@ -42,6 +42,10 @@ superuser: ## Cria um superusuário no Django
 backend-bash:
 	docker compose exec backend bash
 
+
+check_medications_translation: ## Verifica se o arquivo ddi_to_pt.json está ordenado alfabeticamente>
+	docker compose exec backend python manage.py check_sorted_medications_translation
+
 test-backend: ## Executa os testes automatizados do Django
 	docker compose exec backend python manage.py test
 

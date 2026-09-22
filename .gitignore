@@ -142,7 +142,6 @@ dmypy.json
 # ----------------------------------------------------------------------------
 # Pastas de upload local (se não usar S3)
 uploads/
-docs/
 tmp/
 temp/
 
