@@ -46,6 +46,10 @@ backend-bash:
 check_medications_translation: ## Verifica se o arquivo ddi_to_pt.json está ordenado alfabeticamente>
 	docker compose exec backend python manage.py check_sorted_medications_translation
 
+
+import_anvisa_catalog: ## Importa o catálogo da Anvisa para o banco de dados
+	docker compose exec backend python manage.py import_anvisa_catalog --file=data/raw/anvisa/ANVISA_PMC_2026_09.xlsx
+
 test-backend: ## Executa os testes automatizados do Django
 	docker compose exec backend python manage.py test
 

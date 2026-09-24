@@ -142,7 +142,18 @@ docker compose exec backend python manage.py createsuperuser
 
 ```
 
----
+### Importar catálogo de medicamentos (ANVISA)
+
+O catálogo de medicamentos é populado a partir da planilha PMC da ANVISA.
+O arquivo deve ser baixado manualmente em:
+
+https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/cmed/precos
+
+Coloque o arquivo em `data/raw/anvisa/ANVISA_PMC_2026_09.xlsx` e rode:
+
+```bash
+make import_anvisa_catalog
+```
 
 ## 🛠️ Atalhos do Makefile
 
@@ -160,6 +171,9 @@ Disponibilizamos um `Makefile` na raiz do repositório para facilitar o dia a di
 | `make superuser` | Abre a CLI para criação de um usuário administrador |
 | `make test-backend` | Executa a suíte de testes unitários do Django |
 | `make test-ia` | Executa a suíte de testes unitários do FastAPI (`pytest`) |
+| `make backend-bash` | Executa o bash do backend django |
+| `make check_medications_translation`| Verifica se o arquivo ddi_to_pt.json está ordenado alfabeticamente.|
+`make import_anvisa_catalog` | Importa o catálogo da Anvisa para o banco de dados. |
 
 ---
 
