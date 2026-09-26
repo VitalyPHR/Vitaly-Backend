@@ -14,6 +14,13 @@ CSRF_TRUSTED_ORIGINS = [host.strip() for host in os.getenv('CSRF_TRUSTED_ORIGINS
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', os.getenv('SECURE_PROXY_SSL_HEADER_VALUE', 'https'))
 
 
+# ── Fallback externo de interações (CRF-MG) ─────────────────
+CRF_MG_API_URL = os.getenv('CRF_MG_API_URL', '').rstrip('/')
+CRF_MG_API_KEY = os.getenv('CRF_MG_API_KEY', '')
+CRF_MG_TIMEOUT = int(os.getenv('CRF_MG_TIMEOUT', '5'))       # segundos
+CRF_MG_CACHE_TTL = int(os.getenv('CRF_MG_CACHE_TTL', str(60 * 60 * 24)))  # 24h
+
+
 # Application definition
 
 INSTALLED_APPS = [
