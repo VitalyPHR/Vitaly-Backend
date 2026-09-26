@@ -155,6 +155,14 @@ Coloque o arquivo em `data/raw/anvisa/ANVISA_PMC_2026_09.xlsx` e rode:
 make import_anvisa_catalog
 ```
 
+### Importar interações medicamentosas (DDInter 2.0)
+
+Após importar o catálogo da ANVISA, importe as interações do DDInter:
+
+```bash
+docker compose exec backend python manage.py import_ddinter_interactions
+```
+
 ## 🛠️ Atalhos do Makefile
 
 Disponibilizamos um `Makefile` na raiz do repositório para facilitar o dia a dia do desenvolvimento:

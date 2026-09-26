@@ -16,14 +16,14 @@ from apps.treatments.models import (
 
 
 COLUMN_MAP = {
-    'SUBSTÂNCIA':           'active_principle',
-    'LABORATÓRIO':          'manufacturer',
-    'REGISTRO':             'anvisa_registration',
-    'PRODUTO':              'commercial_name',
-    'APRESENTAÇÃO':         'presentation',
-    'CLASSE TERAPÊUTICA':   'therapeutic_class',
-    'TIPO DE PRODUTO (STATUS DO PRODUTO)':      'product_type',
-    'TARJA':                'prescription_type',
+    'SUBSTÂNCIA':                              'active_principle',
+    'LABORATÓRIO':                             'manufacturer',
+    'REGISTRO':                                'anvisa_registration',
+    'PRODUTO':                                 'commercial_name',
+    'APRESENTAÇÃO':                            'presentation',
+    'CLASSE TERAPÊUTICA':                      'therapeutic_class',
+    'TIPO DE PRODUTO (STATUS DO PRODUTO)':     'product_type',     
+    'TARJA':                                   'prescription_type',
 }
 
 # Linhas de cabeçalho a pular antes dos dados (a linha 42 é o header real)
@@ -58,29 +58,47 @@ def _normalize_registration(value) -> str | None:
 def _map_product_type(value) -> str:
     """Mapeia o valor bruto da ANVISA para o enum ProductType."""
     text = (_normalize_text(value) or '').upper()
-    mapping = {
-        'NOVO': 'NOVO',
-        'BIOLÓGICO': 'BIOLOGICO',
-        'BIOLOGICO': 'BIOLOGICO',
-        'SIMILAR': 'SIMILAR',
-        'GENÉRICO': 'GENÉRICO',
-        'GENERICO': 'GENÉRICO',
-        'ESPECÍFICO': 'ESPECÍFICO',
-        'ESPECIFICO': 'ESPECÍFICO',
-        'FITOTERÁPICO': 'FITOTERÁPICO',
-        'FITOTERAPICO': 'FITOTERÁPICO',
-    }
-    return mapping.get(text, 'OUTRO')
+
+    # Regras tolerantes (substring) + ordem de precedência
+    rules = [
+        ('TERAPIA AVANÇADA', 'TERAPIA_AVANCADA'),
+        ('RADIOFÁRMAC',      'RADIOFARMACO'),
+        ('RADIOFARMAC',      'RADIOFARMACO'),
+        ('BIOLÓGIC',         'BIOLOGICO'),
+        ('BIOLOGIC',         'BIOLOGICO'),
+        ('FITOTERÁP',        'FITOTERÁPICO'),
+        ('FITOTERAP',        'FITOTERÁPICO'),
+        ('SIMILAR',          'SIMILAR'),
+        ('GENÉRIC',          'GENÉRICO'),
+        ('GENERIC',          'GENÉRICO'),
+        ('ESPECÍFIC',        'ESPECÍFICO'),
+        ('ESPECIFIC',        'ESPECÍFICO'),
+        ('NOVO',             'NOVO'),
+    ]
+
+    for keyword, enum_value in rules:
+        if keyword in text:
+            return enum_value
+
+    return 'OUTRO'
 
 
 def _map_prescription_type(value) -> str:
     """Mapeia o valor bruto da tarja para o enum PrescriptionType."""
     text = (_normalize_text(value) or '').upper()
-    # "- (*)" significa sem tarja
-    if not text or text.startswith('-') or 'SEM' in text:
+
+    # Sem tarja (venda livre)
+    if not text or text.startswith('-') or 'SEM TARJA' in text:
         return 'SEM_TARJA'
+
+    # Tarja vermelha sob restrição (controle especial)
+    if 'VERMELHA' in text and 'RESTRI' in text:
+        return 'VERMELHA_SOB_RESTRICAO'
+
+    # Tarja vermelha comum
     if 'VERMELHA' in text:
         return 'VERMELHA'
+
     if 'PRETA' in text:
         return 'PRETA'
     if 'AMARELA' in text:
@@ -169,7 +187,7 @@ class Command(BaseCommand):
                 manufacturer=_normalize_text(row.get('LABORATÓRIO'))[:255] if _normalize_text(row.get('LABORATÓRIO')) else None,
                 presentation=_normalize_text(row.get('APRESENTAÇÃO'))[:255] if _normalize_text(row.get('APRESENTAÇÃO')) else None,
                 therapeutic_class=_normalize_text(row.get('CLASSE TERAPÊUTICA'))[:255] if _normalize_text(row.get('CLASSE TERAPÊUTICA')) else None,
-                product_type=_map_product_type(row.get('TIPO DE PRODUTO')),
+                product_type=_map_product_type(row.get('TIPO DE PRODUTO (STATUS DO PRODUTO)')),
                 prescription_type=_map_prescription_type(row.get('TARJA')),
             ))
 

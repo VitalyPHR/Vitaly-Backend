@@ -3,24 +3,23 @@ from django.db import models
 
 
 class ProductType(models.TextChoices):
-    """Tipos de produto conforme a ANVISA."""
     NOVO = 'NOVO', 'Novo'
     BIOLOGICO = 'BIOLOGICO', 'Biológico'
     SIMILAR = 'SIMILAR', 'Similar'
     GENÉRICO = 'GENÉRICO', 'Genérico'
     ESPECÍFICO = 'ESPECÍFICO', 'Específico'
     FITOTERÁPICO = 'FITOTERÁPICO', 'Fitoterápico'
+    TERAPIA_AVANCADA = 'TERAPIA_AVANCADA', 'Produto de Terapia Avançada'
+    RADIOFARMACO = 'RADIOFARMACO', 'Radiofármaco'
     OUTRO = 'OUTRO', 'Outro'
-
-
+    
 class PrescriptionType(models.TextChoices):
-    """Tipos de tarja conforme a ANVISA."""
-    SEM_TARJA = 'SEM_TARJA', 'Sem Tarja'          # venda livre
-    VERMELHA = 'VERMELHA', 'Tarja Vermelha'        # prescrição obrigatória
-    PRETA = 'PRETA', 'Tarja Preta'                 # controlado
-    AMARELA = 'AMARELA', 'Tarja Amarela'           # genérico (raro)
+    SEM_TARJA = 'SEM_TARJA', 'Sem Tarja'
+    VERMELHA = 'VERMELHA', 'Tarja Vermelha'
+    VERMELHA_SOB_RESTRICAO = 'VERMELHA_SOB_RESTRICAO', 'Tarja Vermelha sob Restrição'
+    PRETA = 'PRETA', 'Tarja Preta'
+    AMARELA = 'AMARELA', 'Tarja Amarela'
     OUTRA = 'OUTRA', 'Outra'
-
 
 class MedicationsCatalog(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

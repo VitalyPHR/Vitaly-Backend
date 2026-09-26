@@ -30,7 +30,7 @@ def _create_fixture_xlsx(path: Path):
     # Linha 42: cabeçalho
     headers = [
         'SUBSTÂNCIA', 'LABORATÓRIO', 'REGISTRO', 'PRODUTO',
-        'APRESENTAÇÃO', 'CLASSE TERAPÊUTICA', 'TIPO DE PRODUTO', 'TARJA',
+        'APRESENTAÇÃO', 'CLASSE TERAPÊUTICA', 'TIPO DE PRODUTO (STATUS DO PRODUTO)', 'TARJA',
     ]
     for col_idx, header in enumerate(headers, start=1):
         ws.cell(row=42, column=col_idx, value=header)
@@ -69,6 +69,34 @@ def _create_fixture_xlsx(path: Path):
         ['Clonazepam', 'Laboratório F', '1234567890006',
          'Rivotril 2mg', 'Comprimido 2mg',
          'Ansiolítico', 'Referência', 'Preta'],
+        
+        ['Iodo-131', 'Laboratório R', '1234567890007',
+        'Iodo-131', 'Solução', 'Radiofármaco', 'Radiofármaco', 'Vermelha'],
+        
+        # Sem tarja
+        ['Ibuprofeno', 'Lab A', '1234567890001',
+        'Ibuprofeno 600mg', 'Comprimido',
+        'Anti-inflamatório', 'Similar', '- (*)'],
+
+        # Tarja vermelha
+        ['Amoxicilina', 'Lab C', '1234567890003',
+        'Amoxicilina 500mg', 'Cápsula',
+        'Antibiótico', 'Genérico', 'Tarja Vermelha'],
+
+        # Tarja vermelha sob restrição
+        ['Dexclorfeniramina', 'Lab D', '1234567890010',
+        'Dexclorfeniramina 2mg', 'Comprimido',
+        'Antialérgico', 'Similar', 'Tarja Vermelha sob restrição'],
+
+        # Tarja preta
+        ['Clonazepam', 'Lab F', '1234567890006',
+        'Rivotril 2mg', 'Comprimido',
+        'Ansiolítico', 'Referência', 'Tarja Preta'],
+
+        # Sem tarja (variação)
+        ['Paracetamol', 'Lab B', '1234567890002',
+        'Paracetamol 750mg', 'Comprimido',
+        'Analgésico', 'Genérico', 'Tarja Sem Tarja'],
     ]
     for row_idx, row in enumerate(rows, start=43):
         for col_idx, value in enumerate(row, start=1):
@@ -93,7 +121,7 @@ class ImportAnvisaCatalogCommandTest(TestCase):
         call_command('import_anvisa_catalog', file=str(self.xlsx_path))
 
         # Foram 5 registros válidos (ignorando dup, sem registro, sem nome)
-        self.assertEqual(MedicationsCatalog.objects.count(), 4)
+        self.assertEqual(MedicationsCatalog.objects.count(), 6)
 
         # Ibuprofeno
         ibu = MedicationsCatalog.objects.get(anvisa_registration='1234567890001')
@@ -106,11 +134,40 @@ class ImportAnvisaCatalogCommandTest(TestCase):
         # Amoxicilina (tarja vermelha)
         amox = MedicationsCatalog.objects.get(anvisa_registration='1234567890003')
         self.assertEqual(amox.prescription_type, PrescriptionType.VERMELHA)
+        
+        radio = MedicationsCatalog.objects.get(anvisa_registration='1234567890007')
+        self.assertEqual(radio.product_type, ProductType.RADIOFARMACO)
 
         # Clonazepam (tarja preta)
         clon = MedicationsCatalog.objects.get(anvisa_registration='1234567890006')
         self.assertEqual(clon.prescription_type, PrescriptionType.PRETA)
         self.assertEqual(clon.product_type, ProductType.OUTRO)  # "Referência" não está no enum → OUTRO
+    
+    
+    def test_prescription_type_mapping(self):
+        """Valida o mapeamento dos 5 tipos reais de tarja da ANVISA."""
+        call_command('import_anvisa_catalog', file=str(self.xlsx_path))
+
+        # Sem tarja
+        ibu = MedicationsCatalog.objects.get(anvisa_registration='1234567890001')
+        self.assertEqual(ibu.prescription_type, PrescriptionType.SEM_TARJA)
+
+        # Tarja vermelha
+        amox = MedicationsCatalog.objects.get(anvisa_registration='1234567890003')
+        self.assertEqual(amox.prescription_type, PrescriptionType.VERMELHA)
+
+        # Tarja vermelha sob restrição
+        dex = MedicationsCatalog.objects.get(anvisa_registration='1234567890010')
+        self.assertEqual(dex.prescription_type, PrescriptionType.VERMELHA_SOB_RESTRICAO)
+
+        # Tarja preta
+        clon = MedicationsCatalog.objects.get(anvisa_registration='1234567890006')
+        self.assertEqual(clon.prescription_type, PrescriptionType.PRETA)
+
+        # Sem tarja (variação textual)
+        par = MedicationsCatalog.objects.get(anvisa_registration='1234567890002')
+        self.assertEqual(par.prescription_type, PrescriptionType.SEM_TARJA)
+    
 
     def test_import_is_idempotent(self):
         """Rodar duas vezes não duplica registros."""

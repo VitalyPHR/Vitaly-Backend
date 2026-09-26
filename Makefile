@@ -50,6 +50,10 @@ check_medications_translation: ## Verifica se o arquivo ddi_to_pt.json está ord
 import_anvisa_catalog: ## Importa o catálogo da Anvisa para o banco de dados
 	docker compose exec backend python manage.py import_anvisa_catalog --file=data/raw/anvisa/ANVISA_PMC_2026_09.xlsx
 
+
+import_ddinter_interactions: ## Importa as interações do DDI para o banco de dados
+	docker compose exec backend python manage.py import_ddinter_interactions
+
 test-backend: ## Executa os testes automatizados do Django
 	docker compose exec backend python manage.py test
 
