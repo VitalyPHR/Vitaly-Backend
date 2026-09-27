@@ -63,6 +63,20 @@ def check_fallback_interactions_task(self, treatment_id: str):
         if not other.medication or not other.medication.active_principle:
             continue
 
+        # ── Auditoria (LGPD) ──────────────────────────────
+        # Registra a intenção de consulta externa ANTES de chamar a API.
+        # Motivo: rastrear toda tentativa de consulta, mesmo as que falharem.
+        # Justificativa LGPD: o titular tem direito de saber quando seus dados
+        # (princípios ativos) foram compartilhados com terceiros.
+        log_audit_action(
+            acting_user=profile.owner_user,
+            action=AuditAction.CONSULTA_INTERACAO_EXTERNA,
+            resource_type='MEDICATION_INTERACTION_FALLBACK',
+            resource_id=treatment.id,
+            request=None,
+        )
+
+        # Chamada ao fallback
         try:
             fb = check_interactions_fallback(
                 medication.active_principle,
@@ -71,15 +85,6 @@ def check_fallback_interactions_task(self, treatment_id: str):
         except Exception as exc:
             logger.exception(f"[Fallback] Erro inesperado: {exc}")
             continue
-
-        # Registra cada consulta externa (LGPD)
-        log_audit_action(
-            acting_user=profile.owner_user,
-            action=AuditAction.VISUALIZACAO,
-            resource_type='MEDICATION_INTERACTION_FALLBACK',
-            resource_id=treatment.id,
-            request=None,
-        )
 
         for a in fb:
             fallback_alerts.append({

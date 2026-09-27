@@ -1,3 +1,23 @@
+"""
+Serviço de fallback externo (CRF-MG) para interações medicamentosas.
+
+⚠️ LGPD / Auditoria
+--------------------
+Toda chamada a este serviço resulta em um registro em `AccessAuditLog`
+com `action=CONSULTA_INTERACAO_EXTERNA` e
+`resource_type='MEDICATION_INTERACTION_FALLBACK'`.
+
+Motivo: apenas o **princípio ativo** é enviado à API externa (nunca dados
+do paciente), mas ainda assim é considerado tratamento de dado sensível
+relacionado à saúde do titular. Registrar a consulta garante:
+  - Transparência (o titular pode solicitar o histórico de acessos);
+  - Rastreabilidade em caso de incidente de segurança;
+  - Debug de integrações problemáticas.
+
+A chamada é feita de forma **assíncrona** (Celery), fora do fluxo HTTP,
+para não impactar a latência do cadastro de tratamento.
+"""
+
 import logging
 
 import requests

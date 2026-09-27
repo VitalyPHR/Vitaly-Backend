@@ -160,8 +160,47 @@ make import_anvisa_catalog
 Após importar o catálogo da ANVISA, importe as interações do DDInter:
 
 ```bash
-docker compose exec backend python manage.py import_ddinter_interactions
+make import_ddinter_interactions
 ```
+
+### 📦 Fallback CRF-MG
+
+Serviço externo do **Conselho Regional de Farmácia de Minas Gerais** que cobre interações graves validadas por especialistas. É opcional — o sistema funciona sem ele.
+
+#### Configuração
+
+No `.env`:
+
+```env
+CRF_MG_API_URL=https://imses.crfmg.org.br
+CRF_MG_API_KEY=sua-chave-obtida-com-o-crf-mg
+CRF_MG_TIMEOUT=5
+CRF_MG_CACHE_TTL=86400
+```
+
+> [!NOTE]
+> Se a chave estiver vazia, o *fallback* é desabilitado automaticamente e o sistema continua funcionando apenas com as Camadas 1 e 2.
+
+
+#### Comportamento
+
+- Executa de forma assíncrona (**Celery**), fora do *request* HTTP.
+- Cacheia respostas no **Redis por 24h**.
+- Registra toda tentativa em `AccessAuditLog` (LGPD).
+- Envia email ao dono do perfil se encontrar interação `GRAVE`.
+
+### 🔧 Troubleshooting
+
+| Sintoma | Causa provável | Solução |
+|---|---|---|
+| `Unknown command: 'import_anvisa_catalog'` | Arquivo não está em `management/commands/` | Verifique a estrutura da pasta |
+| Colunas não encontradas na planilha | Nome da coluna diferente no mês atual | Ajuste `COLUMN_MAP` no comando |
+| Tradução não encontrada | Caminho do dicionário errado | Use `--translation /app/apps/treatments/fixtures/ddi_to_pt.json` |
+| Fallback desabilitado (URL ou API key ausente) | `CRF_MG_API_KEY` vazia no `.env` | Normal — sistema funciona sem ele |
+| Timeout (5s) em Princípio A ↔ Princípio B | API do CRF-MG lenta ou fora do ar | Já tratado: retorna lista vazia e continua |
+| `CommandError: Colunas obrigatórias não encontradas` | CSV do DDInter com formato diferente | Verifique a versão do dataset |
+| Interações não aparecem no `POST /api/treatments/` | Camada 2 não populada | Rode `import_ddinter_interactions` |
+
 
 ## 🛠️ Atalhos do Makefile
 
@@ -181,7 +220,8 @@ Disponibilizamos um `Makefile` na raiz do repositório para facilitar o dia a di
 | `make test-ia` | Executa a suíte de testes unitários do FastAPI (`pytest`) |
 | `make backend-bash` | Executa o bash do backend django |
 | `make check_medications_translation`| Verifica se o arquivo ddi_to_pt.json está ordenado alfabeticamente.|
-`make import_anvisa_catalog` | Importa o catálogo da Anvisa para o banco de dados. |
+`make import_anvisa_catalog` | Importa o catálogo da Anvisa para o banco de dados.
+`make import_ddinter_interactions` | Importa as interações do DDI para o banco de dados. |
 
 ---
 
