@@ -16,4 +16,10 @@ class MedicationsCatalogSerializer(serializers.ModelSerializer):
             'prescription_type',
             'anvisa_registration',
         ]
-        read_only_fields = '__all__'
+        
+    def get_fields(self):
+        """Marca todos os campos como read-only — catálogo é gerenciado via ETL/admin."""
+        fields = super().get_fields()
+        for field in fields.values():
+            field.read_only = True
+        return fields
