@@ -21,6 +21,8 @@ A aplicação utiliza o **Traefik** como API Gateway e Reverse Proxy nas portas 
 ## 🚀 Como Rodar a Aplicação
 
 ### 📋 Requisitos Prévios
+O MinIO e seu cliente `mc` são compilados pelo Compose a partir de versões fixas dos repositórios oficiais, usando `docker/minio/Dockerfile`, pois as imagens publicadas ficaram indisponíveis. O primeiro `make build` precisa de acesso ao GitHub e às dependências Go e pode demorar alguns minutos; não é necessário instalar Go na máquina.
+
 * **Docker** e **Docker Compose** instalados na máquina.
 * **`mkcert`** para geração de certificados SSL válidos no ambiente local:
   * **Linux (Ubuntu/Debian/Codespace):** `sudo apt update`
@@ -203,6 +205,57 @@ Quando o Django salva um arquivo, ele gera uma URL temporária apontando para a 
 > **No Linux / macOS:**
 > 1. Abra o terminal e rode: `sudo nano /etc/hosts`
 > 2. Adicione a linha no final: `127.0.0.1 minio`
+
+## Solução de problemas no Codespaces: timeout entre containers
+
+Se o `minio-init` falhar com `dial tcp ...:9000: i/o timeout`, mesmo com o MinIO saudável, verifique a comunicação interna. No terminal do Codespace, na raiz do projeto, execute:
+
+```bash
+docker compose exec backend python -c '
+import socket
+for host, port in [("db", 5432), ("redis", 6379), ("minio", 9000)]:
+    try:
+        with socket.create_connection((host, port), timeout=3):
+            print(host, "OK")
+    except OSError as error:
+        print(host, error)
+'
+sudo iptables-legacy -S FORWARD
+sudo iptables-legacy -S DOCKER-USER
+```
+
+Se os três serviços apresentarem timeout, uma possível causa é a coexistência de regras atuais do Docker com regras antigas de `iptables-legacy`. No caso encontrado neste projeto, a política antiga era `FORWARD DROP` e não havia uma regra permitindo o tráfego da rede do Compose.
+
+Após confirmar esse cenário, descubra a interface da rede atual e libere **somente o tráfego entre containers dessa mesma rede**. O bloco abaixo usa Bash e evita duplicar a regra:
+
+```bash
+(
+    set -eu
+    vitaly_network_id=$(docker network inspect vitaly-backend_default --format '{{.Id}}')
+    vitaly_bridge="br-${vitaly_network_id:0:12}"
+    ip link show "$vitaly_bridge"
+
+    if ! sudo iptables-legacy -C DOCKER-USER \
+        -i "$vitaly_bridge" -o "$vitaly_bridge" -j ACCEPT; then
+        sudo iptables-legacy -I DOCKER-USER 1 \
+            -i "$vitaly_bridge" -o "$vitaly_bridge" -j ACCEPT
+    fi
+)
+```
+
+O nome `vitaly-backend_default` corresponde à rede padrão deste projeto. Se você usou outro nome de projeto no Compose, encontre a rede correspondente com `docker network ls` e ajuste o comando. Não reutilize um nome fixo de interface como `br-b0999e04de2e`: ele pode mudar quando a rede for recriada.
+
+Repita o teste de conexão e, quando os serviços responderem `OK`, execute novamente o inicializador:
+
+```bash
+docker compose up -d minio-init
+docker compose logs --since=2m minio-init
+docker compose ps -a minio-init
+```
+
+Os logs devem confirmar a configuração do alias, a criação (ou existência) do bucket `vitaly-docs` e a permissão `private`. O estado esperado do `minio-init` ao terminar é `Exited (0)`: ele é um inicializador, não um serviço que fica rodando.
+
+Essa regra é uma correção no firewall do Codespace e não é persistente. Se o ambiente reiniciar ou a rede Docker for recriada e o bloqueio voltar, refaça o diagnóstico e aplique a regra à interface atual. Não é necessário apagar volumes ou dados.
 
 ## 🧪 Rodando os Testes
 
