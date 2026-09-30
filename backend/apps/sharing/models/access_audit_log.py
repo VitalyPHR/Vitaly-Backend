@@ -12,6 +12,7 @@ class AuditAction(models.TextChoices):
     LOGIN = 'LOGIN', 'Login'          # Adicione se quiser
     LOGOUT = 'LOGOUT', 'Logout'       # Adicione se quiser
     REGISTRO = 'REGISTRO', 'Registro'
+    CONSULTA_INTERACAO_EXTERNA = 'CONSULTA_INTERACAO_EXTERNA', 'Consulta de Interação Externa'
 
 class AccessAuditLog(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

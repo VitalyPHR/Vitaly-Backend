@@ -142,7 +142,6 @@ dmypy.json
 # ----------------------------------------------------------------------------
 # Pastas de upload local (se não usar S3)
 uploads/
-docs/
 tmp/
 temp/
 
@@ -273,3 +272,8 @@ pnpm-lock.yaml
 postgresql.log
 redis.log
 celery_*.log
+
+# Dados
+
+backend/data/raw
+backend/data/processed
