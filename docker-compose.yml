@@ -161,7 +161,9 @@ services:
   # STORAGE (MINIO)
   # ---------------------------------------------------------------------------
   minio:
-    image: minio/minio:latest
+    build:
+      context: ./docker/minio
+      target: server
     container_name: vitaly-minio
     ports:
       - "9000:9000"   # API S3
@@ -178,7 +180,9 @@ services:
       retries: 3
 
   minio-init:
-    image: minio/mc:latest
+    build:
+      context: ./docker/minio
+      target: client
     container_name: vitaly-minio-init
     env_file:
       - .env
