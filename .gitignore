@@ -274,6 +274,3 @@ redis.log
 celery_*.log
 
 # Dados
-
-backend/data/raw
-backend/data/processed
