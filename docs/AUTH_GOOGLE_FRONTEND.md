@@ -71,16 +71,26 @@ O frontend normalmente abre em `http://localhost:5173`.
 
 ## 4. Configuracao do Google
 
-As credenciais do provider ficam no Django Admin, em `Social accounts > Social apps`.
+As credenciais completas em `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`
+tem prioridade. O `settings.py` as le do ambiente, e o adapter
+`apps.users.social_adapter.VitalySocialAccountAdapter` usa a mesma escolha
+em todas as etapas do allauth.
 
-Deve existir um unico `SocialApp` para Google:
+Sem credenciais completas no ambiente, usa-se o cadastro do Django Admin
+em `Social accounts > Social apps`, vinculado ao site atual. Mais de um
+cadastro elegivel no banco resulta em erro de configuracao, em vez de
+escolha arbitraria. Cadastros existentes nao sao apagados.
+
+Para configurar pelo Admin:
 
 - Provider: `Google`
 - Client ID: o Client ID criado no Google Cloud
 - Secret key: o secret do mesmo Client ID
-- Sites: `example.com` ou o site local cadastrado, conforme o banco do projeto
+- Sites: o site local cadastrado correspondente a `SITE_ID`
 
-O `settings.py` contem apenas comportamento do provider. Nao adicione um bloco `APP` com Client ID e secret, pois isso cria duas fontes de configuracao.
+Depois de mudar o `.env`, recrie o container backend para carregar os
+novos valores: `docker compose up -d --force-recreate backend`.
+Nunca inclua o segredo em commits.
 
 No frontend, apenas o Client ID publico pode ser usado:
 
@@ -99,7 +109,7 @@ Nunca coloque `GOOGLE_CLIENT_SECRET` no frontend.
 4. Frontend envia o ID token para /api/auth/social/login/
 5. Django/allauth valida o token no Google
 6. Django cria ou recupera o User
-7. Django cria o perfil e consentimentos se necessario
+7. Django cria o perfil somente se os dados obrigatorios estiverem disponiveis
 8. Django gera JWT proprio do Vitaly
 9. Django envia vitaly_access, vitaly_refresh e vitaly_fingerprint
 10. Frontend chama /api/auth/user/ para carregar o perfil
@@ -111,6 +121,14 @@ Existem dois sistemas de tokens:
 - JWT Vitaly: autoriza acesso as APIs do Vitaly.
 
 Depois do login, o frontend usa os cookies JWT do Vitaly, nao o token Google.
+
+Se a resposta trouxer `user.profile_setup_required: true`, o frontend deve
+solicitar os dados para criar o perfil pelo fluxo existente de cadastro.
+O backend nao presume sexo ou data de nascimento ausentes no Google.
+Contas inativas ou excluidas logicamente retornam 403 sem cookies JWT.
+O registro automatico de consentimentos ainda existente no login nao
+comprova aceite informado e precisa de um fluxo explicito antes do uso
+de dados clinicos reais.
 
 ## 6. Rotas principais do backend
 

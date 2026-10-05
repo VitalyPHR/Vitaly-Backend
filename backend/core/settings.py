@@ -236,6 +236,8 @@ SIMPLE_JWT = {
 
 # social account settings
 
+SOCIALACCOUNT_ADAPTER = 'apps.users.social_adapter.VitalySocialAccountAdapter'
+
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
         'APP': {

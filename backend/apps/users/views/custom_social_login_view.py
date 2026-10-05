@@ -3,6 +3,7 @@ import hashlib
 import logging
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ObjectDoesNotExist, MultipleObjectsReturned
 from django.utils.crypto import get_random_string
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -10,9 +11,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from allauth.socialaccount.models import SocialApp, SocialToken
+from allauth.socialaccount.adapter import get_adapter
+from allauth.socialaccount.models import SocialToken
 from allauth.socialaccount.providers.google.views import GoogleOAuth2Adapter
-from allauth.socialaccount.providers.facebook.views import FacebookOAuth2Adapter
 
 from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
 
@@ -149,22 +150,18 @@ class CustomSocialLoginView(APIView):
             adapter = adapter_class(request)
 
             try:
-                social_app = SocialApp.objects.get(provider=provider)
-            except SocialApp.DoesNotExist:
+                # allauth resolves both environment settings and site-bound apps.
+                social_app = get_adapter(request).get_app(request, provider=provider)
+            except (ObjectDoesNotExist, MultipleObjectsReturned):
                 return Response(
-                    {'detail': f'SocialApp para {provider} não está configurado no admin.'},
+                    {'detail': f'Provider {provider} nao configurado ou configuracao duplicada.'},
                     status=status.HTTP_400_BAD_REQUEST
                 )
-            except SocialApp.MultipleObjectsReturned:
-                # se houver múltiplos SocialApp (multi-site), filtre pelo site atual
-                social_app = SocialApp.objects.filter(
-                    provider=provider, sites__id=request.site.id
-                ).first() if hasattr(request, 'site') else SocialApp.objects.filter(provider=provider).first()
-                if not social_app:
-                    return Response(
-                        {'detail': f'SocialApp para {provider} não está configurado corretamente.'},
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
+            if not social_app.client_id or not social_app.secret:
+                return Response(
+                    {'detail': f'Credenciais do provider {provider} incompletas.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
             # ============================================================
             # 2. Monta o token e completa o login via adapter
@@ -181,8 +178,8 @@ class CustomSocialLoginView(APIView):
                 social_login = adapter.complete_login(
                     request, social_app, social_token, response=extra_response_data
                 )
-            except Exception as adapter_error:
-                logger.warning(f"Falha ao validar token com o provider {provider}: {adapter_error}")
+            except Exception:
+                logger.warning("Falha ao validar token com o provider %s", provider)
                 return Response(
                     {'detail': 'Falha na autenticação social (Token inválido ou expirado)'},
                     status=status.HTTP_400_BAD_REQUEST
@@ -195,9 +192,15 @@ class CustomSocialLoginView(APIView):
             # 3. Completa o login (cria/recupera usuário)
             # ============================================================
             social_login.lookup()
-            if social_login.account.pk is None:
-                social_login.save(request, connect=social_login.user.pk is not None)
             authenticated_user = social_login.user
+            # A valid provider token does not reactivate a disabled local account.
+            if not authenticated_user.is_active or authenticated_user.deleted_at is not None:
+                return Response(
+                    {'detail': 'Conta indisponivel para autenticacao.'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            if social_login.account.pk is None:
+                social_login.save(request, connect=authenticated_user.pk is not None)
 
             # ============================================================
             # 4. Gera fingerprint
@@ -257,28 +260,28 @@ class CustomSocialLoginView(APIView):
                 first_name = extra_data.get('given_name', '') or extra_data.get('first_name', '')
                 last_name = extra_data.get('family_name', '') or extra_data.get('last_name', '')
                 full_name = f"{first_name} {last_name}".strip() or authenticated_user.email.split('@')[0]
-                gender_choice = (
-                    GenderBiologic.MASCULINO if extra_data.get('gender') == 'male' else GenderBiologic.FEMININO
-                )
-                birth_date = extra_data.get('birthday')
-                if birth_date:
-                    try:
-                        birth_date = datetime.datetime.strptime(birth_date, '%Y-%m-%d').date()
-                    except Exception:
-                        birth_date = datetime.date(2000, 1, 1)
-                else:
-                    birth_date = datetime.date(2000, 1, 1)
+                gender_choice = {
+                    'male': GenderBiologic.MASCULINO,
+                    'female': GenderBiologic.FEMININO,
+                }.get(extra_data.get('gender'))
+                birth_date = None
+                try:
+                    birth_date = datetime.date.fromisoformat(extra_data.get('birthday', ''))
+                except (ValueError, TypeError):
+                    pass
 
-                Profile.objects.create(
-                    owner_user=authenticated_user,
-                    linked_user=None,
-                    profile_type=ProfileTypes.TITULAR,
-                    full_name=full_name,
-                    cpf=None,
-                    gender_biologic=gender_choice,
-                    date_of_birth=birth_date,
-                    view_mode_preference='PADRAO',
-                )
+                # Google often omits these fields; collect them during onboarding.
+                if gender_choice is not None and birth_date is not None:
+                    Profile.objects.create(
+                        owner_user=authenticated_user,
+                        linked_user=None,
+                        profile_type=ProfileTypes.TITULAR,
+                        full_name=full_name,
+                        cpf=None,
+                        gender_biologic=gender_choice,
+                        date_of_birth=birth_date,
+                        view_mode_preference='PADRAO',
+                    )
 
             # ============================================================
             # 9. Log de acesso
@@ -300,6 +303,7 @@ class CustomSocialLoginView(APIView):
                         'id': str(authenticated_user.id),
                         'email': authenticated_user.email,
                         'role': getattr(authenticated_user, 'role', None),
+                        'profile_setup_required': not Profile.objects.filter(owner_user=authenticated_user).exists(),
                     }
                 },
                 status=status.HTTP_200_OK
@@ -333,8 +337,8 @@ class CustomSocialLoginView(APIView):
 
             return response
 
-        except Exception as e:
-            logger.exception("Erro no login social")
+        except Exception:
+            logger.error("Erro no login social")
             return Response(
                 {'detail': 'Erro interno na autenticação social.'},
                 status=status.HTTP_400_BAD_REQUEST
