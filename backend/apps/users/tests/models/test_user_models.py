@@ -27,6 +27,25 @@ class UserModelTestCase(TestCase):
         self.assertTrue(admin.is_staff)
         self.assertTrue(admin.is_superuser)
 
+    def test_restore_user_and_owned_profile(self):
+        import datetime
+        from apps.users.models import Profile, ProfileTypes, GenderBiologic
+
+        user = User.objects.create_user(email='restore@example.com', password='synthetic-password')
+        profile = Profile.objects.create(
+            owner_user=user, profile_type=ProfileTypes.TITULAR,
+            full_name='Synthetic User', gender_biologic=GenderBiologic.MASCULINO,
+            date_of_birth=datetime.date(1990, 1, 1),
+        )
+        user.delete()
+        profile.refresh_from_db()
+        self.assertIsNotNone(profile.deleted_at)
+        user.restore()
+        user.refresh_from_db()
+        profile.refresh_from_db()
+        self.assertIsNone(user.deleted_at)
+        self.assertIsNone(profile.deleted_at)
+
 
 class ConsentRecordModelTestCase(TestCase):
 

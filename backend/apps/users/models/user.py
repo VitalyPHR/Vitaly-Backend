@@ -39,6 +39,8 @@ class User(AbstractBaseUser, PermissionsMixin):
         self.save(update_fields=['deleted_at'])
 
     def restore(self):
+        from .profile import Profile
+
         self.deleted_at = None
         self.save(update_fields=['deleted_at'])
         # Restaura os perfis também? Talvez sim, mas cuidado.
