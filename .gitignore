@@ -142,7 +142,18 @@ dmypy.json
 # ----------------------------------------------------------------------------
 # Pastas de upload local (se não usar S3)
 uploads/
-docs/
+/docs/*
+
+# Configuração dos skills versionada no repositório
+!/docs/agents/
+/docs/agents/*
+!/docs/agents/issue-tracker.md
+!/docs/agents/domain.md
+!/docs/agents/project-review.md
+
+# Artefatos locais de sessao e exportacao do repositorio
+/cookies.txt
+/repomix-output.xml
 tmp/
 temp/
 
