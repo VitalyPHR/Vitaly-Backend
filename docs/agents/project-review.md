@@ -90,3 +90,24 @@ O modulo completo de IA e um trabalho futuro, descrito abaixo.
 Concluir verificacao do Admin e planejar isolamento Django → FastAPI.
 Depois definir contratos, fluxo com resposta simulada, contexto por
 secoes, clients, fallback e controles de seguranca/concorrencia.
+
+
+## Continuidade implementada — 2026-10-05
+
+Autorizada a implementação da configuração inicial até a etapa das chaves.
+FastAPI isolado do Traefik e sem porta publicada, sem credenciais do banco clínico.
+Comunicação interna autenticada por token local, chat síncrono simulado, endpoints
+Django de consentimento específico, chat e histórico, contexto por seções de
+medicamentos/alergias, auditoria de operações da API, clients OpenAI-compatible e
+Gemini, fallback por rota, cache, limites e circuito Redis implementados.
+
+264 testes Django e 9 testes FastAPI passaram. Check Django passou e não há
+migrações pendentes de geração. Migração de AiConsent aplicada ao banco local.
+Smoke test real Django → FastAPI → Redis passou em mock com dados fictícios
+revertidos; health público retornou 404 e porta 8001 não está publicada.
+
+Próxima etapa: inserir chaves no .env, confirmar modelos disponíveis na conta,
+ativar AI_MODE=live e validar providers com dados fictícios. OCR segue pendente.
+Consultar docs/AI_SETUP.md e docs/adr/0001-ai-internal-chat.md para contratos,
+fluxo, arquivos, validação e limites. Auditoria não é imutável, não cobre Admin
+nem falhas. Nenhum provider externo foi exercitado com chave real.

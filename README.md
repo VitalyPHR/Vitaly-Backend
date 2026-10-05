@@ -1,5 +1,13 @@
 # Vitaly — Monorepo Backend & IA
 
+Rodar comando quando estiver no senai, para regras de firewall:
+
+```bash
+sudo iptables-legacy -C DOCKER-USER -i br-64f675c11fcc -o br-64f675c11fcc -s 172.18.0.0/16 -d 172.18.0.0/16 -m comment --comment vitaly-internal-network -j ACCEPT || sudo iptables-legacy -I DOCKER-USER 1 -i br-64f675c11fcc -o br-64f675c11fcc -s 172.18.0.0/16 -d 172.18.0.0/16 -m comment --comment vitaly-internal-network -j ACCEPT
+```
+
+Esse comando libera a comunicação interna entre os containers do Vitaly nas regras antigas de firewall e evita duplicar a regra. Se a rede Docker for recriada, o nome `br-64f675c11fcc` e a sub-rede `172.18.0.0/16` podem mudar e precisam ser atualizados no comando.
+
 Repositório Oficial dos Serviços de Backend (Django) e Inteligência Artificial (FastAPI) do Projeto **Vitaly**.
 
 ---
