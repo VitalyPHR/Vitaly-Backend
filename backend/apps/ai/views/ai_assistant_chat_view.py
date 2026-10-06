@@ -2,7 +2,6 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.views import APIView
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
 from apps.ai.models import AiAssistantChat
@@ -15,7 +14,7 @@ from django.shortcuts import get_object_or_404
 
 
 class ConsentView(APIView):
-    permission_classes = [IsAuthenticated]
+    # Herda IsAuthenticated e FingerprintPermission das configurações DRF.
 
     def post(self, request, profile_id):
         profile = accessible_profile(request.user, profile_id)
@@ -37,7 +36,6 @@ class ConsentView(APIView):
 
 
 class ChatView(APIView):
-    permission_classes = [IsAuthenticated]
 
     def post(self, request, profile_id):
         profile = accessible_profile(request.user, profile_id)
@@ -47,7 +45,6 @@ class ChatView(APIView):
 
 
 class ChatHistoryView(APIView):
-    permission_classes = [IsAuthenticated]
 
     def get(self, request, profile_id, chat_id):
         profile = accessible_profile(request.user, profile_id)

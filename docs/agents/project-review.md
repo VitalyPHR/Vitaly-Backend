@@ -111,3 +111,42 @@ ativar AI_MODE=live e validar providers com dados fictícios. OCR segue pendente
 Consultar docs/AI_SETUP.md e docs/adr/0001-ai-internal-chat.md para contratos,
 fluxo, arquivos, validação e limites. Auditoria não é imutável, não cobre Admin
 nem falhas. Nenhum provider externo foi exercitado com chave real.
+
+
+## Continuidade — JWT/fingerprint e preparação de providers — 2026-10-06
+
+Autorizada a implementação até precisar das chaves externas. Corrigidas edições
+manuais das views/testes: views herdam IsAuthenticated + FingerprintPermission,
+e testes utilizam JWTs assinados em cookies/header, sem autenticação forçada.
+Novos logins por senha e social vinculam access/refresh ao fingerprint da sessão.
+Refresh exige fingerprint do próprio token, usuário/dispositivo ativos e mantém
+cookies Secure em HTTPS, HttpOnly e SameSite=Strict. Sessões antigas sem o claim no
+refresh precisam de novo login.
+
+Na IA, limite 429 do FastAPI é preservado pelo Django com Retry-After. Validação de
+AI_ROUTES fortalecida e comando check_ai_setup implementado para diagnóstico sem
+chamar providers nem exibir credenciais. Rotas OpenAI-compatible e Gemini estão
+configuradas no ambiente local, mas ambas as chaves estão faltantes; modo continua mock.
+
+Validação: 284 testes Django passaram com PostgreSQL real e cache de teste em memória
+em um container temporário. 20 testes FastAPI passaram com transportes/Redis simulados.
+Check Django passou. Teste integrado nos containers normais passou com login real,
+fingerprint divergente negado, consentimento, refresh HTTPS, chamada real Django →
+FastAPI → Redis em mock, histórico e auditoria; dados fictícios revertidos.
+
+Comunicação do Compose estava bloqueada pelo firewall. A restauração da regra exata
+br-64f675c11fcc / 172.18.0.0/16 foi inicialmente rejeitada pela revisão automática,
+depois explicitamente autorizada pelo usuário e aplicada. Banco, Redis e IA voltaram
+a responder. Não foram usados tokens reais de providers e nenhuma chamada externa
+foi feita. Próxima etapa: inserir chaves no .env local, confirmar modelos na conta e
+validar uma rota de cada vez em live. OCR e frontend continuam fora desta etapa.
+
+
+## Revisão antes de commit/push — 2026-10-06
+
+Refresh com claim fingerprint_hash ausente, não textual ou não ASCII retorna 401,
+sem erro interno. Configuração de providers rejeita portas inválidas ou zero.
+285 testes Django nos containers normais do Compose e 22 testes FastAPI passaram;
+check Django, verificação de migrações e diagnóstico local de IA passaram.
+AGENTS.md ganhou orientação para ajudar o usuário a obter APIs gratuitas com
+consulta às condições oficiais, limites e proteção de credenciais.

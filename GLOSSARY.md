@@ -6,3 +6,5 @@
 - **Context builder**: composição extensível de seções clínicas autorizadas no Django.
 - **Modo simulado (`mock`)**: resposta determinística local sem chamadas a provedores.
 - **Circuit breaker**: pausa temporária de uma rota após falha transitória ou de autenticação.
+
+- **Fingerprint de sessão**: valor aleatório em cookie, cujo hash SHA-256 vincula os tokens JWT à sessão; não é uma identificação física do dispositivo.

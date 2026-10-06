@@ -8,7 +8,7 @@ from redis.asyncio import Redis
 from redis.exceptions import RedisError
 from app.models.chat import ChatRequest, ChatResponse
 from app.services.llm_service import generate, ProviderUnavailable
-from app.core.config import routes
+from app.core.config import routes, readiness
 
 
 @asynccontextmanager
@@ -40,7 +40,7 @@ async def health():
         await app.state.redis.ping()
     except RedisError:
         raise HTTPException(503, "Redis indisponível") from None
-    return {"status": "healthy", "mode": os.getenv("AI_MODE", "mock")}
+    return {"status": "healthy", "mode": os.getenv("AI_MODE", "mock"), **readiness()}
 
 
 @app.post("/internal/chat", response_model=ChatResponse, dependencies=[Depends(authenticate)])

@@ -8,6 +8,10 @@ class AiUnavailable(Exception):
     pass
 
 
+class AiRateLimited(AiUnavailable):
+    pass
+
+
 def generate(payload):
     token = settings.AI_INTERNAL_TOKEN
     if len(token) < 32:
@@ -24,6 +28,10 @@ def generate(payload):
                 not isinstance(result.get('provider'), str) or not isinstance(result.get('model'), str)):
             raise ValueError('Contrato inválido')
         return result
-    except (URLError, HTTPError, TimeoutError, ValueError, OSError):
+    except HTTPError as error:
+        if error.code == 429:
+            raise AiRateLimited() from None
+        raise AiUnavailable() from None
+    except (URLError, TimeoutError, ValueError, OSError):
         # Não devolver corpo remoto, contexto ou credenciais ao usuário/log.
         raise AiUnavailable() from None

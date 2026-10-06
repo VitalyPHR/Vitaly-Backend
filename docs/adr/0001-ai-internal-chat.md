@@ -33,3 +33,16 @@ existente não é imutável e não cobre consultas pelo Admin ou chamadas que fa
 Sem vector DB, OCR ou acesso direto do FastAPI ao banco clínico nesta etapa.
 As validações usam dados fictícios e providers HTTP simulados; validação real dos
 providers depende de chaves válidas e modelos disponíveis na conta.
+
+
+## Complemento — 2026-10-06
+
+Views de IA herdam autenticação JWT e FingerprintPermission globais. Novos logins
+vinculam access e refresh ao mesmo fingerprint_hash, inclusive login social.
+Refresh exige correspondência desse claim ao cookie e conta/dispositivo ativos.
+Sessões anteriores sem o claim no refresh precisam fazer novo login.
+
+Limite de execução 429 do FastAPI é preservado pelo client e devolvido pelo Django.
+Health autenticado e comando check_ai_setup informam somente metadados de configuração;
+não mostram chaves e não validam disponibilidade real de providers. Configuração de
+rotas rejeita duplicatas, campos inválidos e URLs contendo credenciais.

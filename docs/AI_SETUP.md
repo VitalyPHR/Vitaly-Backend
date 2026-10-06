@@ -25,7 +25,11 @@ A variável precisa ser a mesma nos dois serviços.
 
 ## API pública
 
-Todas as chamadas exigem `Authorization: Bearer <JWT do usuário>`.
+Todas as chamadas exigem JWT válido (cookie `vitaly_access` ou header
+`Authorization: Bearer <JWT do usuário>`) e cookie `vitaly_fingerprint` cujo SHA-256
+corresponda ao claim `fingerprint_hash` do token. As views herdam as permissões
+globais IsAuthenticated + FingerprintPermission. Ter fingerprint não substitui
+acesso ao perfil ou consentimento.
 
 1. Aceite específico: `POST /api/v1/ai/profiles/<profile_id>/consent/`
 
@@ -49,7 +53,8 @@ um usuário autorizado ao perfil, com consentimento próprio, pode consultá-lo.
 
 3. Histórico: `GET /api/v1/ai/profiles/<profile_id>/chats/<chat_id>/`.
 
-Falhas de provider/Redis retornam 503 sem persistir mensagens parciais. Outra chamada
+Falhas de provider/Redis retornam 503 sem persistir mensagens parciais. Limite de
+requisições retorna 429 também no Django, com Retry-After de 60 segundos. Outra chamada
 simultânea no perfil retorna 400. Sem consentimento: 403. Perfil inacessível: 404.
 O modo mock identifica explicitamente a resposta como simulada.
 
@@ -102,3 +107,45 @@ Em 2026-10-05: 264 testes Django e 9 testes FastAPI passaram. Check Django e
 verificação de migrações passaram. O teste real entre containers, em mock, exercitou
 consentimento, chat, histórico e auditoria com dados fictícios revertidos.
 O health check público retornou 404 e a porta 8001 não está publicada.
+
+
+## JWT/fingerprint e diagnóstico de configuração — 2026-10-06
+
+Access e refresh de novos logins (senha e social) recebem o mesmo fingerprint_hash.
+A renovação exige que o fingerprint do cookie pertença ao refresh recebido e que
+o usuário e o dispositivo estejam ativos. Cookies renovados mantêm Secure em HTTPS,
+HttpOnly e SameSite=Strict. Sessões antigas cujo refresh não tenha esse claim precisam
+fazer login novamente. Cookies válidos mais JWT não comprovam identidade física do
+dispositivo; a verificação vincula as credenciais da sessão.
+
+Testes de API usam JWT assinado em cookie/header. Há testes de login e refresh reais
+no Django, incluindo rotação, rejeição de outra sessão, token expirado/inválido,
+usuário inativo/excluído e dispositivo revogado. Providers sociais continuam simulados.
+
+Diagnóstico sem consumir provider nem imprimir credenciais:
+
+```bash
+docker compose exec backend python manage.py check_ai_setup
+```
+
+O comando verifica health autenticado/Redis, mostra modo, provider, modelo e apenas
+se a chave está configurada. Presença não comprova validade da chave ou disponibilidade
+do modelo. Configure primeiro uma rota e chave, confirme o modelo na conta e só então
+ative live para validar com uma mensagem fictícia.
+
+AI_ROUTES aceita até oito rotas distintas, com campos de texto, nome de variável em
+key_env e URL HTTPS sem credenciais/query/fragmento. Fallback continua na ordem da lista.
+
+
+Validação dessa etapa: 284 testes Django com PostgreSQL real e cache de teste em
+memória; 20 testes FastAPI com providers/Redis simulados. O fluxo integrado nos
+containers normais passou em mock usando login real, renovação HTTPS, consentimento,
+chat, histórico e auditoria. Dados fictícios do banco foram revertidos. As chaves de
+OpenAI-compatible e Gemini ainda estão ausentes; nenhum provider real foi chamado.
+
+
+Revisão antes da publicação, em 2026-10-06: 285 testes Django executados nos containers
+normais do Compose e 22 testes FastAPI passaram. Check Django e verificação de
+migrações passaram. Acrescentadas regressões para refresh com claim ausente ou
+malformado e portas inválidas na configuração de providers. Diagnóstico local
+confirmou modo mock, Redis saudável e chaves externas ausentes.

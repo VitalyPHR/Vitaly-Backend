@@ -1,4 +1,6 @@
-from unittest.mock import patch, MagicMock
+import hashlib
+from rest_framework_simplejwt.tokens import AccessToken
+from unittest.mock import patch
 from django.test import override_settings
 from django.urls import reverse
 from rest_framework.test import APIClient
@@ -12,10 +14,24 @@ from apps.users.models import User
 
 @override_settings(AI_INTERNAL_TOKEN='x' * 48)
 class ChatApiTests(BaseAiTestCase):
+    def authenticate_user(self, user, transport='cookie'):
+        # JWT assinado: passa pelo autenticador real, sem force_authenticate.
+        raw_fingerprint = 'fingerprint-ficticio-teste-ia'
+        token = AccessToken.for_user(user)
+        token['fingerprint_hash'] = hashlib.sha256(raw_fingerprint.encode()).hexdigest()
+        self.client.credentials()
+        self.client.cookies.clear()
+        self.client.cookies['vitaly_fingerprint'] = raw_fingerprint
+        if transport == 'header':
+            self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
+        else:
+            self.client.cookies['vitaly_access'] = str(token)
+        return token
+
     def setUp(self):
         super().setUp()
         self.client = APIClient()
-        self.client.force_authenticate(self.user)
+        self.authenticate_user(self.user)
         self.url = reverse('ai-chat', args=[self.profile.pk])
         self.consent_url = reverse('ai-consent', args=[self.profile.pk])
 
@@ -23,7 +39,8 @@ class ChatApiTests(BaseAiTestCase):
         return self.client.post(self.consent_url, {'granted': True, 'terms_version': 'ai-dev-v1'})
 
     def test_authentication_required(self):
-        self.client.force_authenticate(None)
+        self.client.credentials()
+        self.client.cookies.clear()
         self.assertIn(self.client.post(self.url, {'message': 'Olá'}).status_code, [401, 403])
 
     @patch('apps.ai.services.ai_assistant_chat_service.generate')
@@ -44,7 +61,7 @@ class ChatApiTests(BaseAiTestCase):
     @patch('apps.ai.services.ai_assistant_chat_service.generate')
     def test_other_user_cannot_access_profile(self, generate):
         stranger = User.objects.create_user(email='stranger@example.com', password='synthetic-password')
-        self.client.force_authenticate(stranger)
+        self.authenticate_user(stranger)
         self.assertEqual(self.client.post(self.url, {'message': 'Olá'}).status_code, 404)
         self.assertEqual(self.grant().status_code, 404)
         generate.assert_not_called()
@@ -111,7 +128,7 @@ class ChatApiTests(BaseAiTestCase):
         caregiver = User.objects.create_user(email='caregiver@example.com', password='synthetic-password')
         link = CaregiverLink.objects.create(caregiver_user=caregiver, dependent_profile=self.profile,
                                             status='ATIVO', permission_level='APENAS_EMERGENCIA')
-        self.client.force_authenticate(caregiver)
+        self.authenticate_user(caregiver)
         self.assertEqual(self.grant().status_code, 404)
         link.permission_level = 'VISUALIZACAO'; link.save()
         self.assertEqual(self.grant().status_code, 200)
@@ -125,3 +142,73 @@ class ChatApiTests(BaseAiTestCase):
         redis.from_url.return_value.lock.return_value.acquire.side_effect = ConnectionError('synthetic')
         self.assertEqual(self.client.post(self.url, {'message': 'Olá'}).status_code, 503)
         self.assertFalse(AiAssistantChat.objects.exists())
+
+    def assert_ai_endpoints_blocked(self, expected_status=403):
+        chat = AiAssistantChat.objects.create(profile=self.profile, chat_history=[])
+        history_url = reverse('ai-chat-history', args=[self.profile.pk, chat.pk])
+        consent_count = AiConsent.objects.count()
+        audit_count = AccessAuditLog.objects.count()
+        with patch('apps.ai.views.ai_assistant_chat_view.send_message') as send:
+            responses = [
+                self.client.post(self.consent_url, {'granted': True, 'terms_version': 'ai-dev-v1'}),
+                self.client.post(self.url, {'message': 'Fictício'}),
+                self.client.get(history_url),
+            ]
+            for response in responses:
+                self.assertEqual(response.status_code, expected_status, response.data)
+            send.assert_not_called()
+        self.assertEqual(AiConsent.objects.count(), consent_count)
+        self.assertEqual(AccessAuditLog.objects.count(), audit_count)
+
+    def test_missing_fingerprint_blocks_all_endpoints(self):
+        del self.client.cookies['vitaly_fingerprint']
+        self.assert_ai_endpoints_blocked()
+
+    def test_mismatched_fingerprint_blocks_all_endpoints(self):
+        self.client.cookies['vitaly_fingerprint'] = 'outro-fingerprint-ficticio'
+        self.assert_ai_endpoints_blocked()
+
+    def test_token_without_fingerprint_hash_blocks_all_endpoints(self):
+        self.client.cookies['vitaly_access'] = str(AccessToken.for_user(self.user))
+        self.assert_ai_endpoints_blocked()
+
+    def test_invalid_token_blocks_all_endpoints(self):
+        self.client.cookies['vitaly_access'] = 'jwt-invalido'
+        self.assert_ai_endpoints_blocked(401)
+
+    def test_expired_token_blocks_all_endpoints(self):
+        from datetime import timedelta
+        token = self.authenticate_user(self.user)
+        token.set_exp(lifetime=timedelta(seconds=-1))
+        self.client.cookies['vitaly_access'] = str(token)
+        self.assert_ai_endpoints_blocked(401)
+
+    def test_inactive_user_is_denied(self):
+        self.user.is_active = False
+        self.user.save(update_fields=['is_active'])
+        self.assert_ai_endpoints_blocked(401)
+
+    def test_deleted_user_is_denied(self):
+        from django.utils import timezone
+        self.user.deleted_at = timezone.now()
+        self.user.save(update_fields=['deleted_at'])
+        self.assert_ai_endpoints_blocked(401)
+
+    def test_bearer_header_and_fingerprint_allow_consent(self):
+        self.authenticate_user(self.user, transport='header')
+        self.assertEqual(self.grant().status_code, 200)
+        del self.client.cookies['vitaly_fingerprint']
+        self.assert_ai_endpoints_blocked()
+
+    @patch('apps.ai.services.ai_assistant_chat_service.generate')
+    @patch('apps.ai.services.ai_assistant_chat_service.Redis')
+    def test_rate_limit_reaches_frontend_and_releases_lock(self, redis, generate):
+        from apps.ai.services.internal_client import AiRateLimited
+        self.grant()
+        redis.from_url.return_value.lock.return_value.acquire.return_value = True
+        generate.side_effect = AiRateLimited()
+        response = self.client.post(self.url, {'message': 'Fictício'})
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response['Retry-After'], '60')
+        self.assertFalse(AiAssistantChat.objects.exists())
+        redis.from_url.return_value.lock.return_value.release.assert_called_once()

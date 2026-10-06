@@ -1,5 +1,6 @@
 # apps/users/views/custom_token_refresh_view.py
 import hashlib
+import hmac
 import logging
 from rest_framework_simplejwt.views import TokenRefreshView
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
@@ -31,17 +32,27 @@ class CustomTokenRefreshView(TokenRefreshView):
             )
         fingerprint_hash = hashlib.sha256(raw_fingerprint.encode()).hexdigest()
 
-        # 3. Decodificar refresh para obter o usuário (antes de validar, para verificar dispositivo)
+        # 3. Validar assinatura/expiração do refresh e localizar o usuário
         try:
             token_obj = RefreshToken(refresh_token)
             user_id = token_obj.get('user_id')
             user = User.objects.get(id=user_id)
-        except Exception as e:
-            logger.error(f"Erro ao decodificar refresh token: {e}")
+        except (TokenError, User.DoesNotExist, ValueError, TypeError):
+            logger.warning("Refresh token inválido ou usuário indisponível")
             return Response(
                 {'detail': 'Token inválido ou usuário não encontrado'},
                 status=status.HTTP_401_UNAUTHORIZED
             )
+
+        if not user.is_active or user.deleted_at is not None:
+            return Response({'detail': 'Conta indisponível.'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        # Um refresh de uma sessão não pode usar o fingerprint de outra sessão.
+        expected_hash = token_obj.get('fingerprint_hash')
+        if (not isinstance(expected_hash, str) or not expected_hash.isascii()
+                or not hmac.compare_digest(expected_hash, fingerprint_hash)):
+            return Response({'detail': 'Fingerprint incompatível com a sessão.'},
+                            status=status.HTTP_401_UNAUTHORIZED)
 
         # 4. Verificar dispositivo associado ao fingerprint
         device_exists = UserDevice.objects.filter(
@@ -50,7 +61,7 @@ class CustomTokenRefreshView(TokenRefreshView):
             is_active=True
         ).exists()
         if not device_exists:
-            logger.warning(f"Dispositivo não encontrado para usuário {user.email}")
+            logger.warning("Dispositivo indisponível para renovação da sessão")
             return Response(
                 {'detail': 'Dispositivo não autorizado para esta sessão'},
                 status=status.HTTP_401_UNAUTHORIZED
@@ -78,7 +89,7 @@ class CustomTokenRefreshView(TokenRefreshView):
 
         # 7. Construir resposta (sem dados no corpo)
         response = Response(status=status.HTTP_200_OK)
-        secure = not request.is_secure()
+        secure = request.is_secure()
 
         if access_token_str:
             response.set_cookie(
@@ -86,7 +97,7 @@ class CustomTokenRefreshView(TokenRefreshView):
                 access_token_str,
                 httponly=True,
                 secure=secure,
-                samesite='Lax',
+                samesite='Strict',
                 path='/api'
             )
 
@@ -96,7 +107,7 @@ class CustomTokenRefreshView(TokenRefreshView):
                 refresh_token_new,
                 httponly=True,
                 secure=secure,
-                samesite='Lax',
+                samesite='Strict',
                 path='/api'
             )
 

@@ -231,6 +231,7 @@ class CustomSocialLoginView(APIView):
             # 6. Gera tokens JWT
             # ============================================================
             refresh = RefreshToken.for_user(authenticated_user)
+            refresh['fingerprint_hash'] = fingerprint_hash
             access_token_jwt = refresh.access_token
             access_token_jwt['fingerprint_hash'] = fingerprint_hash
 

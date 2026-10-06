@@ -4,13 +4,14 @@ from django.db import transaction
 from django.utils import timezone
 from redis import Redis
 from redis.exceptions import RedisError, LockError
-from rest_framework.exceptions import PermissionDenied, ValidationError, APIException
+from rest_framework.exceptions import PermissionDenied, ValidationError, APIException, Throttled
 from django.shortcuts import get_object_or_404
 from apps.ai.models import AiAssistantChat
 from apps.ai.models.ai_consent import AiConsent
 from apps.sharing.models import AccessAuditLog
+from apps.ai.selectors.ai_assistant_chat_selector import accessible_profile
 from .context_builder import build_context
-from .internal_client import generate, AiUnavailable
+from .internal_client import generate, AiUnavailable, AiRateLimited
 
 
 class ChatUnavailable(APIException):
@@ -48,10 +49,7 @@ def send_message(user, profile, data):
         # Só persistir o par completo; falhas do provider não deixam mensagens órfãs.
         with transaction.atomic():
             require_consent(user, profile, lock=True)
-            from apps.ai.selectors.ai_assistant_chat_selector import accessible_profile
             accessible_profile(user, profile.pk)
-            if not type(profile).objects.filter(pk=profile.pk).exists():
-                raise PermissionDenied('Perfil indisponível.')
             if chat:
                 chat = get_object_or_404(AiAssistantChat.objects.select_for_update(), pk=chat.pk, profile=profile)
             else:
@@ -64,6 +62,8 @@ def send_message(user, profile, data):
             AccessAuditLog.objects.create(acting_user=user, profile=profile, action='CRIACAO',
                                           resource_type='ai_chat_message', resource_id=chat.pk)
         return {'chat_id': str(chat.pk), **result}
+    except AiRateLimited:
+        raise Throttled(wait=60, detail='Limite de solicitações de IA atingido.') from None
     except (AiUnavailable, RedisError):
         raise ChatUnavailable() from None
     finally:
