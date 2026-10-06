@@ -73,7 +73,7 @@ class CustomLoginView(LoginView):
             access_token,
             httponly=True,
             secure=secure,
-            samesite='Strict',  # ✅ Mais restritivo que 'Lax'
+            samesite='Lax',
             path='/api'
         )
         response.set_cookie(
@@ -81,7 +81,7 @@ class CustomLoginView(LoginView):
             refresh_token,
             httponly=True,
             secure=secure,
-            samesite='Strict',
+            samesite='Lax',
             path='/api'
         )
 
@@ -92,7 +92,7 @@ class CustomLoginView(LoginView):
             raw_fingerprint,
             httponly=True,
             secure=secure,
-            samesite='Strict',
+            samesite='Lax',
             path='/'
         )
 
