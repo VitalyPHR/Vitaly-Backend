@@ -11,13 +11,18 @@ class AccessAuditLogSerializer(serializers.ModelSerializer):
     endpoint autenticado (`/api/audit-logs/`) quanto em relatórios.
     """
     acting_user_email = serializers.CharField(
-        source='acting_user.email', read_only=True, allow_null=True
+        source='acting_user.email',
+        read_only=True,
+        allow_null=True,
     )
     profile_name = serializers.CharField(
-        source='profile.full_name', read_only=True, allow_null=True
+        source='profile.full_name',
+        read_only=True,
+        allow_null=True,
     )
     action_display = serializers.CharField(
-        source='get_action_display', read_only=True
+        source='get_action_display',
+        read_only=True,
     )
 
     class Meta:
@@ -35,8 +40,7 @@ class AccessAuditLogSerializer(serializers.ModelSerializer):
             'ip_address',
             'created_at',
         ]
-        # Como o modelo é imutável por design (auditoria),
-        # deixamos todos os campos read-only.
+        # Auditoria é imutável — todos os campos são read-only.
         read_only_fields = [
             'id',
             'acting_user',

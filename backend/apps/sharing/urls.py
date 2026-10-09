@@ -1,6 +1,5 @@
 from django.urls import path
-
-from apps.sharing.views.shared_link_view import (
+from apps.sharing.views import (
     SharedLinkListCreateView,
     SharedLinkDetailView,
     SharedLinkRevokeView,

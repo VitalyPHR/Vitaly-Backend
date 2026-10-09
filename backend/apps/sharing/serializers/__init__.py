@@ -8,7 +8,6 @@ from .shared_link_serializer import (
 )
 from .access_audit_log_serializer import AccessAuditLogSerializer
 
-
 __all__ = [
     'SharedLinkCreateSerializer',
     'SharedLinkSerializer',
