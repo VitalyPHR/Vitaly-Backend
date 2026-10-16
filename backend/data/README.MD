@@ -5,7 +5,7 @@ Arquivos não versionados usados pelos ETLs do Vitaly.
 ## ANVISA/CMED
 - **Fonte:** https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/cmed/precos
 - **Arquivo baixado:** PMC (Preço Máximo ao Consumidor)
-- **Data do download:** 2026-09-22
+- **Data do download:** 2026-10-16
 - **Versão:** 2026-09
 
 ## DDInter 2.0
