@@ -1,5 +1,9 @@
 # Configuração inicial do chat de IA
 
+Para entender a arquitetura, o fluxo completo, as rotas e a revisão do Swagger,
+leia o [guia do módulo de IA](AI_MODULE_GUIDE.md). As próximas etapas estão no
+[plano de melhorias do assistente](AI_IMPROVEMENT_PLAN.md).
+
 Fluxo: frontend → Django (JWT, perfil, consentimento, contexto) → FastAPI interno
 (execução, Redis, clients, fallback) → provider. O modo padrão é `mock` e não exige
 chaves externas. OCR permanece para uma etapa posterior.
@@ -59,6 +63,40 @@ simultânea no perfil retorna 400. Sem consentimento: 403. Perfil inacessível: 
 O modo mock identifica explicitamente a resposta como simulada.
 
 ## Validação local
+
+### Testar pelo Swagger do Django
+
+Abra `/api/docs/swagger/` no endereço do backend (por exemplo,
+`https://localhost/api/docs/swagger/`, se o Compose local estiver configurado).
+As três operações ficam no grupo **IA**, com campos e exemplos de entrada.
+O FastAPI permanece interno; não é necessário publicar sua porta ou seu Swagger.
+
+1. Execute `POST /api/auth/login/` usando **Try it out**, com uma conta de teste
+   fictícia existente. O navegador recebe os cookies de JWT e fingerprint.
+   Faça todas as chamadas no mesmo endereço e navegador. Se os cookies forem
+   Secure, mantenha HTTPS. Não é necessário copiar tokens para **Authorize**.
+2. Obtenha o UUID de um perfil fictício acessível ao usuário pela API de perfis.
+   Esse UUID é o `profile_id`, não o ID do usuário.
+3. Em **IA**, execute o consentimento com esse `profile_id`, `granted: true` e
+   `terms_version: "ai-dev-v1"` (ou a versão definida em `AI_CONSENT_VERSION`).
+   Espere HTTP 200.
+4. Execute o chat com `{"message": "Explique os dados fictícios do meu perfil."}`.
+   Para iniciar uma conversa, omita `chat_id`. Espere HTTP 200; em mock,
+   `simulated` deve ser `true`.
+5. Copie o `chat_id` retornado e envie outra mensagem com esse UUID para continuar.
+   Consulte o histórico preenchendo `profile_id` e `chat_id`; espere os pares
+   de mensagens do usuário e assistente.
+6. Revogue o consentimento com `granted: false`. Uma nova mensagem deve retornar
+   HTTP 403. Conceda novamente para continuar os testes.
+
+HTTP 401 indica problema com JWT; HTTP 403 pode indicar fingerprint inválido ou
+falta de consentimento; HTTP 404 indica perfil/conversa inacessível ou inexistente.
+HTTP 503 exige verificar `check_ai_setup` antes de tentar novamente.
+
+Chaves de provedores e `AI_INTERNAL_TOKEN` ficam apenas no `.env` local, fora de
+commits. Não devem ser preenchidos no Swagger público. O modo live é configurado
+no serviço, não no corpo da mensagem. `simulated: false` confirma uma execução
+real; o modo mock não comprova a validade da chave.
 
 ```bash
 docker compose build ia

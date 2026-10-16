@@ -231,12 +231,12 @@ Após confirmar esse cenário, descubra a interface da rede atual e libere **som
 
 ```bash
 (
-    set -eu
+     -eu
     vitaly_network_id=$(docker network inspect vitaly-backend_default --format '{{.Id}}')
     vitaly_bridge="br-${vitaly_network_id:0:12}"
     ip link show "$vitaly_bridge"
 
-    if ! sudo iptables-legacy -C DOCKER-USER \
+    if ! sudseto iptables-legacy -C DOCKER-USER \
         -i "$vitaly_bridge" -o "$vitaly_bridge" -j ACCEPT; then
         sudo iptables-legacy -I DOCKER-USER 1 \
             -i "$vitaly_bridge" -o "$vitaly_bridge" -j ACCEPT
