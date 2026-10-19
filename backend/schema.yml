@@ -1,0 +1,4211 @@
+openapi: 3.0.3
+info:
+  title: Vitaly Backend API
+  version: 1.0.0
+  description: Documentação da API com OpenAPI 3
+paths:
+  /api/audit-logs/:
+    get:
+      operationId: audit_logs_list
+      description: |-
+        Lista o histórico de acessos (LGPD) aos dados do titular.
+
+        Filtros (todos opcionais):
+        - `?profile_id=<uuid>`   → filtra por um perfil específico
+        - `?action=VISUALIZACAO` → filtra por tipo de ação
+        - `?resource_type=MedicalDocument` → filtra por tipo de recurso
+        - `?from_date=2026-01-01` → logs a partir desta data
+        - `?to_date=2026-12-31`   → logs até esta data
+
+        Se `profile_id` não for informado, retorna os logs de **todos os
+        perfis** do usuário (incluindo os que ele é `linked_user`).
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - audit-logs
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAccessAuditLogList'
+          description: ''
+  /api/audit-logs/{id}/:
+    get:
+      operationId: audit_logs_retrieve
+      description: |-
+        Detalhe de um log de auditoria.
+
+        Regras:
+        - Se o log tem `profile`, só o owner/linked do perfil pode ver.
+        - Se o log **não** tem `profile` (ex: LOGIN/LOGOUT), só o `acting_user`
+          ou admins podem ver.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - audit-logs
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessAuditLog'
+          description: ''
+  /api/auth/login/:
+    post:
+      operationId: auth_login_create
+      description: |-
+        Check the credentials and return the REST Token
+        if the credentials are valid and authenticated.
+        Calls Django Auth login method to register User ID
+        in Django session framework
+
+        Accept the following POST parameters: username, password
+        Return the REST Framework Token Object's key.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Login'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Login'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Login'
+          description: ''
+  /api/auth/logout/:
+    get:
+      operationId: auth_logout_retrieve
+      description: |-
+        Logout sempre limpa os cookies, **mesmo** quando:
+          - O usuário não está autenticado (cookie expirado/inválido)
+          - O refresh token já foi blacklistado
+        Isso garante que o frontend consiga sair de um estado inconsistente.
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: auth_logout_create
+      description: |-
+        Logout sempre limpa os cookies, **mesmo** quando:
+          - O usuário não está autenticado (cookie expirado/inválido)
+          - O refresh token já foi blacklistado
+        Isso garante que o frontend consiga sair de um estado inconsistente.
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/auth/password/change/:
+    post:
+      operationId: auth_password_change_create
+      description: |-
+        Calls Django Auth SetPasswordForm save method.
+
+        Accepts the following POST parameters: new_password1, new_password2
+        Returns the success/fail message.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestAuthDetail'
+          description: ''
+  /api/auth/password/reset/:
+    post:
+      operationId: auth_password_reset_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordResetRequest'
+          description: ''
+  /api/auth/password/reset/confirm/:
+    post:
+      operationId: auth_password_reset_confirm_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirm'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirm'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordResetConfirm'
+          description: ''
+  /api/auth/register/:
+    post:
+      operationId: auth_register_create
+      description: |-
+        Registers a new user.
+
+        Accepts the following POST parameters: username, email, password1, password2.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomRegister'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomRegister'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomRegister'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomRegister'
+          description: ''
+  /api/auth/social/login/:
+    post:
+      operationId: auth_social_login_create
+      description: "\n        Realiza autenticação usando tokens OAuth2 de provedores\
+        \ externos.\n        \n        **Como obter o token:**\n        - Google:\
+        \ Use o OAuth Playground ou SDK do frontend para obter o access_token.\n \
+        \       - Facebook: Use o SDK do Facebook para obter o access_token.\n   \
+        \     \n        **Observações:**\n        - O endpoint aceita tanto `access_token`\
+        \ quanto `id_token` (Google).\n        - Se o usuário não existir, será criado\
+        \ automaticamente.\n        - Consentiementos LGPD e perfil serão criados\
+        \ para novos usuários.\n        - Os tokens JWT serão retornados como cookies\
+        \ HttpOnly.\n        "
+      summary: Login social via OAuth2 (Google, Facebook, etc.)
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                provider:
+                  type: string
+                  enum:
+                  - google
+                  - facebook
+                  example: google
+                  description: Provedor OAuth2 (google, facebook, etc.)
+                access_token:
+                  type: string
+                  example: ya29.a0Ad...
+                  description: Access Token obtido do provedor (obrigatório)
+                id_token:
+                  type: string
+                  nullable: true
+                  example: eyJhbGciOiJSUzI1NiIs...
+                  description: ID Token (opcional, usado principalmente pelo Google)
+              required:
+              - provider
+              - access_token
+            examples:
+              ExemploDeRequisiçãoGoogle:
+                value:
+                  provider: google
+                  access_token: ya29.a0Ad...
+                summary: Exemplo de requisição Google
+              ExemploDeRequisiçãoGoogleComIdToken:
+                value:
+                  provider: google
+                  access_token: ya29.a0Ad...
+                  id_token: eyJhbGciOiJSUzI1NiIs...
+                summary: Exemplo de requisição Google com id_token
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                        example: 550e8400-e29b-41d4-a716-446655440000
+                      email:
+                        type: string
+                        example: usuario@gmail.com
+                      role:
+                        type: string
+                        example: USUARIO_PRINCIPAL
+          description: Login social bem-sucedido. Os tokens JWT são retornados como
+            cookies HttpOnly.
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+                    example: Provider google não suportado ou não configurado.
+          description: Erro na autenticação social (token inválido, provider não suportado,
+            etc.)
+  /api/auth/token/refresh/:
+    post:
+      operationId: auth_token_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/auth/user/:
+    get:
+      operationId: auth_user_retrieve
+      description: |-
+        Reads and updates UserModel fields
+        Accepts GET, PUT, PATCH methods.
+
+        Default accepted fields: username, first_name, last_name
+        Default display fields: pk, username, email, first_name, last_name
+        Read-only fields: pk, email
+
+        Returns UserModel fields.
+      tags:
+      - auth
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDetail'
+          description: ''
+    put:
+      operationId: auth_user_update
+      description: |-
+        Reads and updates UserModel fields
+        Accepts GET, PUT, PATCH methods.
+
+        Default accepted fields: username, first_name, last_name
+        Default display fields: pk, username, email, first_name, last_name
+        Read-only fields: pk, email
+
+        Returns UserModel fields.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserDetail'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UserDetail'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UserDetail'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDetail'
+          description: ''
+    patch:
+      operationId: auth_user_partial_update
+      description: |-
+        Reads and updates UserModel fields
+        Accepts GET, PUT, PATCH methods.
+
+        Default accepted fields: username, first_name, last_name
+        Default display fields: pk, username, email, first_name, last_name
+        Read-only fields: pk, email
+
+        Returns UserModel fields.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserDetail'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUserDetail'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUserDetail'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDetail'
+          description: ''
+  /api/auth/vitaly/login/:
+    post:
+      operationId: auth_vitaly_login_create
+      description: "\n        Realiza autenticação usando tokens OAuth2 de provedores\
+        \ externos.\n        \n        **Como obter o token:**\n        - Google:\
+        \ Use o OAuth Playground ou SDK do frontend para obter o access_token.\n \
+        \       - Facebook: Use o SDK do Facebook para obter o access_token.\n   \
+        \     \n        **Observações:**\n        - O endpoint aceita tanto `access_token`\
+        \ quanto `id_token` (Google).\n        - Se o usuário não existir, será criado\
+        \ automaticamente.\n        - Consentiementos LGPD e perfil serão criados\
+        \ para novos usuários.\n        - Os tokens JWT serão retornados como cookies\
+        \ HttpOnly.\n        "
+      summary: Login social via OAuth2 (Google, Facebook, etc.)
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                provider:
+                  type: string
+                  enum:
+                  - google
+                  - facebook
+                  example: google
+                  description: Provedor OAuth2 (google, facebook, etc.)
+                access_token:
+                  type: string
+                  example: ya29.a0Ad...
+                  description: Access Token obtido do provedor (obrigatório)
+                id_token:
+                  type: string
+                  nullable: true
+                  example: eyJhbGciOiJSUzI1NiIs...
+                  description: ID Token (opcional, usado principalmente pelo Google)
+              required:
+              - provider
+              - access_token
+            examples:
+              ExemploDeRequisiçãoGoogle:
+                value:
+                  provider: google
+                  access_token: ya29.a0Ad...
+                summary: Exemplo de requisição Google
+              ExemploDeRequisiçãoGoogleComIdToken:
+                value:
+                  provider: google
+                  access_token: ya29.a0Ad...
+                  id_token: eyJhbGciOiJSUzI1NiIs...
+                summary: Exemplo de requisição Google com id_token
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                        example: 550e8400-e29b-41d4-a716-446655440000
+                      email:
+                        type: string
+                        example: usuario@gmail.com
+                      role:
+                        type: string
+                        example: USUARIO_PRINCIPAL
+          description: Login social bem-sucedido. Os tokens JWT são retornados como
+            cookies HttpOnly.
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+                    example: Provider google não suportado ou não configurado.
+          description: Erro na autenticação social (token inválido, provider não suportado,
+            etc.)
+  /api/caregiver/{profile_id}/caregivers/:
+    get:
+      operationId: caregiver_caregivers_list
+      description: Lista os cuidadores de um dependente específico (usado pelo owner).
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: path
+        name: profile_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - caregiver
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCaregiverLinkList'
+          description: ''
+  /api/caregiver/accept/{invite_token}/:
+    post:
+      operationId: caregiver_accept_create
+      description: Cuidador aceita um convite pendente.
+      parameters:
+      - in: path
+        name: invite_token
+        schema:
+          type: string
+        required: true
+      tags:
+      - caregiver
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaregiverLink'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CaregiverLink'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CaregiverLink'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaregiverLink'
+          description: ''
+  /api/caregiver/invite/:
+    post:
+      operationId: caregiver_invite_create
+      description: Usuário Principal convida um cuidador para gerenciar um dependente.
+      tags:
+      - caregiver
+      responses:
+        '201':
+          description: No response body
+  /api/caregiver/my-dependents/:
+    get:
+      operationId: caregiver_my_dependents_list
+      description: Lista os dependentes que o cuidador atual gerencia (usado pelo
+        cuidador).
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - caregiver
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCaregiverLinkList'
+          description: ''
+  /api/caregiver/revoke/{id}/:
+    post:
+      operationId: caregiver_revoke_create
+      description: Usuário Principal revoga o acesso de um cuidador.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - caregiver
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaregiverLink'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CaregiverLink'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CaregiverLink'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaregiverLink'
+          description: ''
+  /api/dependents/:
+    get:
+      operationId: dependents_list
+      description: Listar e criar dependentes (crianças ou idosos).
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - dependents
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProfileList'
+          description: ''
+    post:
+      operationId: dependents_create
+      description: Listar e criar dependentes (crianças ou idosos).
+      tags:
+      - dependents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Profile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Profile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Profile'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+  /api/dependents/{id}/:
+    get:
+      operationId: dependents_retrieve
+      description: Visualizar, atualizar ou deletar um dependente específico.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - dependents
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+    put:
+      operationId: dependents_update
+      description: Visualizar, atualizar ou deletar um dependente específico.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - dependents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Profile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Profile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Profile'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+    patch:
+      operationId: dependents_partial_update
+      description: Visualizar, atualizar ou deletar um dependente específico.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - dependents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProfile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProfile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProfile'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+    delete:
+      operationId: dependents_destroy
+      description: Visualizar, atualizar ou deletar um dependente específico.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - dependents
+      responses:
+        '204':
+          description: No response body
+  /api/documents/:
+    get:
+      operationId: documents_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - documents
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMedicalDocumentListList'
+          description: ''
+  /api/documents/{id}/:
+    get:
+      operationId: documents_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - documents
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicalDocumentList'
+          description: ''
+    delete:
+      operationId: documents_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - documents
+      responses:
+        '204':
+          description: No response body
+  /api/documents/upload/:
+    post:
+      operationId: documents_upload_create
+      tags:
+      - documents
+      responses:
+        '200':
+          description: No response body
+  /api/emergency/contacts/{id}/:
+    get:
+      operationId: emergency_contacts_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - emergency
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmergencyContact'
+          description: ''
+    put:
+      operationId: emergency_contacts_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmergencyContact'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmergencyContact'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmergencyContact'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmergencyContact'
+          description: ''
+    patch:
+      operationId: emergency_contacts_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEmergencyContact'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEmergencyContact'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEmergencyContact'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmergencyContact'
+          description: ''
+    delete:
+      operationId: emergency_contacts_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - emergency
+      responses:
+        '204':
+          description: No response body
+  /api/emergency/profiles/{profile_id}/:
+    get:
+      operationId: emergency_profiles_retrieve
+      description: |-
+        GET: Retorna o perfil crítico de um perfil.
+        PUT/PATCH: Cria ou atualiza o perfil crítico.
+      parameters:
+      - in: path
+        name: profile_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - emergency
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmergencyProfile'
+          description: ''
+    put:
+      operationId: emergency_profiles_update
+      description: |-
+        GET: Retorna o perfil crítico de um perfil.
+        PUT/PATCH: Cria ou atualiza o perfil crítico.
+      parameters:
+      - in: path
+        name: profile_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmergencyProfile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmergencyProfile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmergencyProfile'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmergencyProfile'
+          description: ''
+    patch:
+      operationId: emergency_profiles_partial_update
+      description: |-
+        GET: Retorna o perfil crítico de um perfil.
+        PUT/PATCH: Cria ou atualiza o perfil crítico.
+      parameters:
+      - in: path
+        name: profile_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEmergencyProfile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEmergencyProfile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEmergencyProfile'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmergencyProfile'
+          description: ''
+  /api/emergency/profiles/{profile_id}/contacts/:
+    get:
+      operationId: emergency_profiles_contacts_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: path
+        name: profile_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - emergency
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEmergencyContactList'
+          description: ''
+    post:
+      operationId: emergency_profiles_contacts_create
+      parameters:
+      - in: path
+        name: profile_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmergencyContact'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmergencyContact'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmergencyContact'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmergencyContact'
+          description: ''
+  /api/emergency/profiles/{profile_id}/qrcode/:
+    get:
+      operationId: emergency_profiles_qrcode_retrieve
+      description: Gera e retorna a imagem PNG do QR Code do perfil de emergência.
+      parameters:
+      - in: path
+        name: profile_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - emergency
+      responses:
+        '200':
+          description: No response body
+  /api/emergency/profiles/{profile_id}/token/:
+    get:
+      operationId: emergency_profiles_token_retrieve
+      description: |-
+        Retorna o token público do perfil de emergência.
+        Se ainda não existir, gera um novo.
+        Apenas o dono/cuidador com acesso pode solicitar.
+        Cacheado por 1 hora (invalidação automática em alterações via signals)
+      parameters:
+      - in: path
+        name: profile_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - emergency
+      responses:
+        '200':
+          description: No response body
+  /api/emergency/sos/events/:
+    get:
+      operationId: emergency_sos_events_list
+      description: |-
+        Lista os eventos SOS de um perfil.
+        - Aceita filtro ?profile_id=uuid
+        - Aceita filtro ?status=ALERTA_DISPARADO
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - emergency
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSosEventList'
+          description: ''
+  /api/emergency/sos/events/{id}/:
+    get:
+      operationId: emergency_sos_events_retrieve
+      description: Detalhe de um evento SOS específico.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - emergency
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SosEvent'
+          description: ''
+  /api/emergency/sos/events/{id}/notifications/:
+    get:
+      operationId: emergency_sos_events_notifications_retrieve
+      description: |-
+        Retorna um relatório detalhado das notificações de um evento SOS:
+        - Quem foi notificado
+        - Status de cada envio (ENVIADO/ENTREGUE/FALHOU)
+        - Erros (se houver)
+        - Retries
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - emergency
+      responses:
+        '200':
+          description: No response body
+  /api/emergency/sos/events/{id}/resolve/:
+    patch:
+      operationId: emergency_sos_events_resolve_partial_update
+      description: Atualiza o status de um evento SOS (RESOLVIDO, FALSO_ALARME, SOCORRO_A_CAMINHO).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - emergency
+      responses:
+        '200':
+          description: No response body
+  /api/emergency/sos/trigger/:
+    post:
+      operationId: emergency_sos_trigger_create
+      description: |-
+        Dispara um evento SOS para um perfil.
+        - Cria o registro em SosEventsLog
+        - Cria notificações para todos os contatos de emergência
+        - Retorna o evento com os contatos notificados
+      tags:
+      - emergency
+      responses:
+        '200':
+          description: No response body
+  /api/interactions/:
+    get:
+      operationId: interactions_list
+      description: |-
+        Lista interações medicamentosas com paginação.
+
+        **Filtro obrigatório** (para evitar retornar 302.000 interações):
+        - ?medication_id=<uuid> → todas as interações envolvendo este medicamento
+        - ?principle=ibuprofeno → todas as interações do princípio ativo
+
+        Filtros opcionais:
+        - ?severity=GRAVE → apenas de uma severidade
+        - ?page=2 → paginação
+        - ?page_size=50 → customizar tamanho da página (máx 100)
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - interactions
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMedicationInteractionList'
+          description: ''
+  /api/lab-results/:
+    get:
+      operationId: lab_results_list
+      description: |-
+        Listar e criar resultados de exames laboratoriais.
+
+        Filtros opcionais (query params):
+        - ?profile_id=<uuid>          → filtra por perfil
+        - ?test_name=glicemia         → busca parcial no nome do exame
+        - ?from_date=YYYY-MM-DD       → resultados coletados a partir desta data
+        - ?to_date=YYYY-MM-DD         → resultados coletados até esta data
+        - ?latest=true                → apenas o último resultado de cada test_name
+                                        (útil para "panorama atual do paciente")
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - lab-results
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLabResultList'
+          description: ''
+    post:
+      operationId: lab_results_create
+      description: |-
+        Listar e criar resultados de exames laboratoriais.
+
+        Filtros opcionais (query params):
+        - ?profile_id=<uuid>          → filtra por perfil
+        - ?test_name=glicemia         → busca parcial no nome do exame
+        - ?from_date=YYYY-MM-DD       → resultados coletados a partir desta data
+        - ?to_date=YYYY-MM-DD         → resultados coletados até esta data
+        - ?latest=true                → apenas o último resultado de cada test_name
+                                        (útil para "panorama atual do paciente")
+      tags:
+      - lab-results
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LabResult'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LabResult'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LabResult'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabResult'
+          description: ''
+  /api/lab-results/{id}/:
+    get:
+      operationId: lab_results_retrieve
+      description: Detalhar, atualizar (PATCH/PUT) ou deletar (soft delete) um resultado.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - lab-results
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabResult'
+          description: ''
+    put:
+      operationId: lab_results_update
+      description: Detalhar, atualizar (PATCH/PUT) ou deletar (soft delete) um resultado.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - lab-results
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LabResult'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LabResult'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LabResult'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabResult'
+          description: ''
+    patch:
+      operationId: lab_results_partial_update
+      description: Detalhar, atualizar (PATCH/PUT) ou deletar (soft delete) um resultado.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - lab-results
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLabResult'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedLabResult'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedLabResult'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabResult'
+          description: ''
+    delete:
+      operationId: lab_results_destroy
+      description: Detalhar, atualizar (PATCH/PUT) ou deletar (soft delete) um resultado.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - lab-results
+      responses:
+        '204':
+          description: No response body
+  /api/medications/:
+    get:
+      operationId: medications_list
+      description: |-
+        Lista e busca medicamentos do catálogo com paginação.
+
+        Query params:
+        - ?search=ibuprofeno      → busca por nome comercial ou princípio ativo
+        - ?page=2                 → página (page size = 20)
+        - ?page_size=50           → customizar tamanho (máx 100)
+        - ?product_type=SIMILAR   → filtra por tipo
+        - ?prescription_type=SEM_TARJA → filtra por tarja
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - medications
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMedicationsCatalogList'
+          description: ''
+  /api/profiles/:
+    post:
+      operationId: profiles_create
+      description: |-
+        Cria um novo perfil (TITULAR ou DEPENDENTE).
+        - Para TITULAR: apenas um ativo por usuário.
+        - Para DEPENDENTE: múltiplos permitidos.
+      tags:
+      - profiles
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProfileCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProfileCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileCreate'
+          description: ''
+  /api/profiles/{id}/:
+    get:
+      operationId: profiles_retrieve
+      description: |-
+        Visualizar e atualizar um perfil específico (titular ou dependente).
+        - Dono do perfil: acesso total.
+        - Cuidador com GESTAO_COMPLETA: acesso total.
+        - Cuidador com VISUALIZACAO: apenas leitura.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - profiles
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+    put:
+      operationId: profiles_update
+      description: |-
+        Visualizar e atualizar um perfil específico (titular ou dependente).
+        - Dono do perfil: acesso total.
+        - Cuidador com GESTAO_COMPLETA: acesso total.
+        - Cuidador com VISUALIZACAO: apenas leitura.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - profiles
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Profile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Profile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Profile'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+    patch:
+      operationId: profiles_partial_update
+      description: |-
+        Visualizar e atualizar um perfil específico (titular ou dependente).
+        - Dono do perfil: acesso total.
+        - Cuidador com GESTAO_COMPLETA: acesso total.
+        - Cuidador com VISUALIZACAO: apenas leitura.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - profiles
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProfile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProfile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProfile'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+  /api/profiles/{id}/link-user/:
+    post:
+      operationId: profiles_link_user_create
+      description: |-
+        Vincula um perfil dependente a uma conta de usuário existente (linked_user).
+        Apenas o owner do perfil pode realizar esta ação.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - profiles
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileLinkUser'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProfileLinkUser'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProfileLinkUser'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileLinkUser'
+          description: ''
+  /api/profiles/me/:
+    get:
+      operationId: profiles_me_retrieve
+      description: Visualizar e atualizar o perfil titular do usuário logado.
+      tags:
+      - profiles
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+    put:
+      operationId: profiles_me_update
+      description: Visualizar e atualizar o perfil titular do usuário logado.
+      tags:
+      - profiles
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Profile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Profile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Profile'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+    patch:
+      operationId: profiles_me_partial_update
+      description: Visualizar e atualizar o perfil titular do usuário logado.
+      tags:
+      - profiles
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProfile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProfile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProfile'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+  /api/profiles/me/delete/:
+    delete:
+      operationId: profiles_me_delete_destroy
+      description: |-
+        Deleta (soft delete) o perfil titular do usuário logado.
+        - Apenas o próprio usuário pode deletar seu perfil.
+        - Se o usuário tiver dependentes ativos, eles permanecem.
+        - Não é permitido deletar se não houver outro perfil ativo.
+      tags:
+      - profiles
+      responses:
+        '204':
+          description: No response body
+  /api/public/emergency/{token}/:
+    get:
+      operationId: public_emergency_retrieve
+      description: |-
+        Acesso público à ficha crítica via QR Code.
+        Suporta:
+        - Cache em Redis (15min)
+        - ETag + Last-Modified (para cache condicional)
+        - 304 Not Modified quando nada mudou
+        - Cache-Control público (CDN-friendly)
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - public
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/public/shared/{token}/:
+    get:
+      operationId: public_shared_retrieve
+      description: |-
+        Acesso público a um recurso compartilhado, via token.
+
+        Sem autenticação. Valida:
+        - Expiração (`expires_at`)
+        - Revogação (`revoked_at`)
+        - Limite de visualizações (`max_views`)
+
+        Em caso de sucesso:
+        - Incrementa `view_count` atomicamente
+        - Registra em `AccessAuditLog` (LGPD)
+        - Retorna `{ link: {...}, data: {...} }` de acordo com o scope
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - public
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/schema/:
+    get:
+      operationId: schema_retrieve
+      description: |-
+        OpenApi3 schema for this API. Format can be selected via content negotiation.
+
+        - YAML: application/vnd.oai.openapi
+        - JSON: application/vnd.oai.openapi+json
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - yaml
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - af
+          - ar
+          - ar-dz
+          - ast
+          - az
+          - be
+          - bg
+          - bn
+          - br
+          - bs
+          - ca
+          - ckb
+          - cs
+          - cy
+          - da
+          - de
+          - dsb
+          - el
+          - en
+          - en-au
+          - en-gb
+          - eo
+          - es
+          - es-ar
+          - es-co
+          - es-mx
+          - es-ni
+          - es-ve
+          - et
+          - eu
+          - fa
+          - fi
+          - fr
+          - fy
+          - ga
+          - gd
+          - gl
+          - he
+          - hi
+          - hr
+          - hsb
+          - hu
+          - hy
+          - ia
+          - id
+          - ig
+          - io
+          - is
+          - it
+          - ja
+          - ka
+          - kab
+          - kk
+          - km
+          - kn
+          - ko
+          - ky
+          - lb
+          - lt
+          - lv
+          - mk
+          - ml
+          - mn
+          - mr
+          - ms
+          - my
+          - nb
+          - ne
+          - nl
+          - nn
+          - os
+          - pa
+          - pl
+          - pt
+          - pt-br
+          - ro
+          - ru
+          - sk
+          - sl
+          - sq
+          - sr
+          - sr-latn
+          - sv
+          - sw
+          - ta
+          - te
+          - tg
+          - th
+          - tk
+          - tr
+          - tt
+          - udm
+          - uk
+          - ur
+          - uz
+          - vi
+          - zh-hans
+          - zh-hant
+      tags:
+      - schema
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/vnd.oai.openapi:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/yaml:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/vnd.oai.openapi+json:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/shared-links/:
+    get:
+      operationId: shared_links_list
+      description: |-
+        GET  → lista os links de um perfil (`?profile_id=<uuid>`)
+        POST → cria um novo link compartilhado
+
+        Permissões:
+        - Apenas o dono do perfil ou cuidador ativo pode listar/criar.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - shared-links
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSharedLinkList'
+          description: ''
+    post:
+      operationId: shared_links_create
+      description: |-
+        GET  → lista os links de um perfil (`?profile_id=<uuid>`)
+        POST → cria um novo link compartilhado
+
+        Permissões:
+        - Apenas o dono do perfil ou cuidador ativo pode listar/criar.
+      tags:
+      - shared-links
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SharedLink'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SharedLink'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SharedLink'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedLink'
+          description: ''
+  /api/shared-links/{id}/:
+    get:
+      operationId: shared_links_retrieve
+      description: GET → detalhe de um link compartilhado.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - shared-links
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedLink'
+          description: ''
+  /api/shared-links/{id}/revoke/:
+    post:
+      operationId: shared_links_revoke_create
+      description: |-
+        POST → revoga um link ativo.
+        Se o link já estava revogado, retorna erro 400.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - shared-links
+      responses:
+        '200':
+          description: No response body
+  /api/treatments/:
+    get:
+      operationId: treatments_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - treatments
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTreatmentList'
+          description: ''
+    post:
+      operationId: treatments_create
+      tags:
+      - treatments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Treatment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Treatment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Treatment'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Treatment'
+          description: ''
+  /api/treatments/{id}:
+    get:
+      operationId: treatments_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - treatments
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Treatment'
+          description: ''
+    put:
+      operationId: treatments_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - treatments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Treatment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Treatment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Treatment'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Treatment'
+          description: ''
+    patch:
+      operationId: treatments_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - treatments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTreatment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTreatment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTreatment'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Treatment'
+          description: ''
+    delete:
+      operationId: treatments_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - treatments
+      responses:
+        '204':
+          description: No response body
+  /api/treatments/{id}/stock/:
+    get:
+      operationId: treatments_stock_retrieve
+      description: Consulta o status do estoque de um tratamento.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - treatments
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TreatmentStock'
+          description: ''
+  /api/treatments/{treatment_id}/confirm-dose/:
+    post:
+      operationId: treatments_confirm_dose_create
+      description: |-
+        Confirma que uma dose foi tomada.
+        - Valida se o schedule está pendente e dentro da janela de tolerância.
+        - Atualiza o status para TOMADO, registra horário e usuário.
+        - Decrementa o estoque se houver.
+      parameters:
+      - in: path
+        name: treatment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - treatments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmDose'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConfirmDose'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConfirmDose'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmDose'
+          description: ''
+  /api/vaccinations/:
+    get:
+      operationId: vaccinations_list
+      description: |-
+        Listar e criar registros de vacinação para um perfil.
+        Parâmetros opcionais:
+        - ?profile_id=uuid (filtra por perfil)
+        - ?upcoming=true (retorna apenas vacinas com next_dose_due_at >= hoje)
+        - ?days=30 (retorna vacinas com próxima dose nos próximos 30 dias, se usado com upcoming)
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - vaccinations
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVaccinationRecordList'
+          description: ''
+    post:
+      operationId: vaccinations_create
+      description: |-
+        Listar e criar registros de vacinação para um perfil.
+        Parâmetros opcionais:
+        - ?profile_id=uuid (filtra por perfil)
+        - ?upcoming=true (retorna apenas vacinas com next_dose_due_at >= hoje)
+        - ?days=30 (retorna vacinas com próxima dose nos próximos 30 dias, se usado com upcoming)
+      tags:
+      - vaccinations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VaccinationRecord'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VaccinationRecord'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VaccinationRecord'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaccinationRecord'
+          description: ''
+  /api/vaccinations/{id}/:
+    get:
+      operationId: vaccinations_retrieve
+      description: Visualizar, atualizar ou deletar um registro de vacinação específico.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - vaccinations
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaccinationRecord'
+          description: ''
+    put:
+      operationId: vaccinations_update
+      description: Visualizar, atualizar ou deletar um registro de vacinação específico.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - vaccinations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VaccinationRecord'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VaccinationRecord'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VaccinationRecord'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaccinationRecord'
+          description: ''
+    patch:
+      operationId: vaccinations_partial_update
+      description: Visualizar, atualizar ou deletar um registro de vacinação específico.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - vaccinations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVaccinationRecord'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVaccinationRecord'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVaccinationRecord'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaccinationRecord'
+          description: ''
+    delete:
+      operationId: vaccinations_destroy
+      description: Visualizar, atualizar ou deletar um registro de vacinação específico.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - vaccinations
+      responses:
+        '204':
+          description: No response body
+components:
+  schemas:
+    AccessAuditLog:
+      type: object
+      description: |-
+        Serializer read-only para o histórico de auditoria (LGPD).
+
+        Exibe quem acessou o quê, quando e de qual IP — usado tanto no
+        endpoint autenticado (`/api/audit-logs/`) quanto em relatórios.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        acting_user:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        acting_user_email:
+          type: string
+          readOnly: true
+          nullable: true
+        profile:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        profile_name:
+          type: string
+          readOnly: true
+          nullable: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/ActionEnum'
+          readOnly: true
+        action_display:
+          type: string
+          readOnly: true
+        resource_type:
+          type: string
+          readOnly: true
+        resource_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        ip_address:
+          type: string
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - acting_user
+      - acting_user_email
+      - action
+      - action_display
+      - created_at
+      - id
+      - ip_address
+      - profile
+      - profile_name
+      - resource_id
+      - resource_type
+    ActionEnum:
+      enum:
+      - VISUALIZACAO
+      - CRIACAO
+      - EDICAO
+      - EXCLUSAO
+      - COMPARTILHAMENTO
+      - LOGIN
+      - LOGOUT
+      - REGISTRO
+      - CONSULTA_INTERACAO_EXTERNA
+      type: string
+      description: |-
+        * `VISUALIZACAO` - Visualização
+        * `CRIACAO` - Criação
+        * `EDICAO` - Edição
+        * `EXCLUSAO` - Exclusão
+        * `COMPARTILHAMENTO` - Compartilhamento
+        * `LOGIN` - Login
+        * `LOGOUT` - Logout
+        * `REGISTRO` - Registro
+        * `CONSULTA_INTERACAO_EXTERNA` - Consulta de Interação Externa
+    BlankEnum:
+      enum:
+      - ''
+    BloodTypeEnum:
+      enum:
+      - A+
+      - A-
+      - B+
+      - B-
+      - AB+
+      - AB-
+      - O+
+      - O-
+      - DESCONHECIDO
+      type: string
+      description: |-
+        * `A+` - A+
+        * `A-` - A-
+        * `B+` - B+
+        * `B-` - B-
+        * `AB+` - AB+
+        * `AB-` - AB-
+        * `O+` - O+
+        * `O-` - O-
+        * `DESCONHECIDO` - Desconhecido
+    CaregiverLink:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        caregiver_user:
+          type: string
+          format: uuid
+          nullable: true
+        caregiver_email:
+          type: string
+          format: email
+          readOnly: true
+        dependent_profile:
+          type: string
+          format: uuid
+        dependent_profile_name:
+          type: string
+          readOnly: true
+        permission_level:
+          $ref: '#/components/schemas/PermissionLevelEnum'
+        status:
+          allOf:
+          - $ref: '#/components/schemas/CaregiverLinkStatusEnum'
+          readOnly: true
+        invite_token:
+          type: string
+          readOnly: true
+          nullable: true
+        invited_email:
+          type: string
+          nullable: true
+          maxLength: 255
+        invite_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        granted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        revoked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - caregiver_email
+      - dependent_profile
+      - dependent_profile_name
+      - granted_at
+      - id
+      - invite_token
+      - revoked_at
+      - status
+    CaregiverLinkStatusEnum:
+      enum:
+      - PENDENTE
+      - ATIVO
+      - REVOGADO
+      type: string
+      description: |-
+        * `PENDENTE` - Pendente
+        * `ATIVO` - Ativo
+        * `REVOGADO` - Revogado
+    ConfirmDose:
+      type: object
+      properties:
+        schedule_id:
+          type: string
+          format: uuid
+      required:
+      - schedule_id
+    CustomRegister:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password1:
+          type: string
+          writeOnly: true
+        password2:
+          type: string
+          writeOnly: true
+        full_name:
+          type: string
+          writeOnly: true
+          maxLength: 255
+        cpf:
+          type: string
+          writeOnly: true
+          maxLength: 11
+        gender_biologic:
+          allOf:
+          - $ref: '#/components/schemas/GenderBiologicEnum'
+          writeOnly: true
+        date_of_birth:
+          type: string
+          format: date
+          writeOnly: true
+        terms_accepted:
+          type: boolean
+          writeOnly: true
+        marketing_consent:
+          type: boolean
+          writeOnly: true
+          default: false
+      required:
+      - date_of_birth
+      - email
+      - full_name
+      - gender_biologic
+      - password1
+      - password2
+      - terms_accepted
+    DeliveryStatusEnum:
+      enum:
+      - ENVIADO
+      - ENTREGUE
+      - FALHOU
+      type: string
+      description: |-
+        * `ENVIADO` - Enviado
+        * `ENTREGUE` - Entregue
+        * `FALHOU` - Falhou
+    DocumentTypeEnum:
+      enum:
+      - RECEITA_MEDICA
+      - EXAME_LABORATORIAL
+      - CARTEIRA_VACINACAO
+      - OUTRO
+      type: string
+      description: |-
+        * `RECEITA_MEDICA` - Receita Médica
+        * `EXAME_LABORATORIAL` - Exame Laboratorial
+        * `CARTEIRA_VACINACAO` - Carteira de Vacinação
+        * `OUTRO` - Outro
+    EmergencyContact:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        profile:
+          type: string
+          format: uuid
+          readOnly: true
+        contact_name:
+          type: string
+          maxLength: 255
+        phone_number:
+          type: string
+          maxLength: 20
+        phone_secondary:
+          type: string
+          nullable: true
+          maxLength: 20
+        relationship:
+          type: string
+          nullable: true
+          maxLength: 50
+        priority_order:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - contact_name
+      - created_at
+      - id
+      - phone_number
+      - profile
+      - updated_at
+    EmergencyProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        profile:
+          type: string
+          format: uuid
+        profile_name:
+          type: string
+          readOnly: true
+        public_token:
+          type: string
+          readOnly: true
+        blood_type:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/BloodTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        weight_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+        is_organ_donor:
+          type: boolean
+        allergies_list:
+          type: string
+          nullable: true
+        continuous_medications:
+          type: string
+          nullable: true
+        surgical_history:
+          type: string
+          nullable: true
+        additional_notes:
+          type: string
+          nullable: true
+        chronic_conditions_list:
+          type: string
+          nullable: true
+        last_updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        contacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmergencyContact'
+          readOnly: true
+      required:
+      - contacts
+      - id
+      - last_updated_at
+      - profile
+      - profile_name
+      - public_token
+    GenderBiologicEnum:
+      enum:
+      - M
+      - F
+      type: string
+      description: |-
+        * `M` - Masculino
+        * `F` - Feminino
+    LabResult:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        profile:
+          type: string
+          format: uuid
+          readOnly: true
+        profile_name:
+          type: string
+          readOnly: true
+        source_document:
+          type: string
+          format: uuid
+          nullable: true
+        source_document_title:
+          type: string
+          readOnly: true
+          nullable: true
+        test_name:
+          type: string
+          maxLength: 255
+        result_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+          nullable: true
+        result_unit:
+          type: string
+          nullable: true
+          maxLength: 50
+        reference_range_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+          nullable: true
+        reference_range_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+          nullable: true
+        collected_at:
+          type: string
+          format: date
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_above_reference:
+          type: string
+          readOnly: true
+        is_below_reference:
+          type: string
+          readOnly: true
+      required:
+      - collected_at
+      - created_at
+      - id
+      - is_above_reference
+      - is_below_reference
+      - profile
+      - profile_name
+      - source_document_title
+      - test_name
+    Login:
+      type: object
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+      - password
+    MedicalDocumentList:
+      type: object
+      description: |-
+        Serializer para listagem e detalhe de documentos.
+        Inclui storage_url (URL assinada) para download.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        profile:
+          type: string
+          format: uuid
+          readOnly: true
+        profile_name:
+          type: string
+          readOnly: true
+        uploaded_by_user:
+          type: string
+          format: uuid
+          readOnly: true
+        uploaded_by_name:
+          type: string
+          readOnly: true
+        document_type:
+          $ref: '#/components/schemas/DocumentTypeEnum'
+        title:
+          type: string
+          maxLength: 255
+        storage_url:
+          type: string
+          readOnly: true
+        document_date:
+          type: string
+          format: date
+          nullable: true
+        issuing_doctor_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        issuing_institution:
+          type: string
+          nullable: true
+          maxLength: 255
+        is_processed_by_ai:
+          type: boolean
+          readOnly: true
+        processed_status:
+          allOf:
+          - $ref: '#/components/schemas/ProcessedStatusEnum'
+          readOnly: true
+        uploaded_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - document_type
+      - id
+      - is_processed_by_ai
+      - processed_status
+      - profile
+      - profile_name
+      - storage_url
+      - title
+      - uploaded_at
+      - uploaded_by_name
+      - uploaded_by_user
+    MedicationInteraction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        medication_a:
+          type: string
+          format: uuid
+        medication_a_name:
+          type: string
+          readOnly: true
+        medication_a_principle:
+          type: string
+          readOnly: true
+        medication_b:
+          type: string
+          format: uuid
+        medication_b_name:
+          type: string
+          readOnly: true
+        medication_b_principle:
+          type: string
+          readOnly: true
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        description:
+          type: string
+          nullable: true
+      required:
+      - id
+      - medication_a
+      - medication_a_name
+      - medication_a_principle
+      - medication_b
+      - medication_b_name
+      - medication_b_principle
+      - severity
+    MedicationsCatalog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        commercial_name:
+          type: string
+          readOnly: true
+          maxLength: 255
+        active_principle:
+          type: string
+          readOnly: true
+          maxLength: 255
+        manufacturer:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Laboratório fabricante (coluna LABORATÓRIO)
+          maxLength: 255
+        presentation:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Forma farmacêutica e dosagem (coluna APRESENTAÇÃO)
+          maxLength: 255
+        therapeutic_class:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Classe terapêutica (coluna CLASSE TERAPÊUTICA)
+          maxLength: 255
+        product_type:
+          allOf:
+          - $ref: '#/components/schemas/ProductTypeEnum'
+          readOnly: true
+          description: |-
+            Tipo do produto (coluna TIPO DE PRODUTO)
+
+            * `NOVO` - Novo
+            * `BIOLOGICO` - Biológico
+            * `SIMILAR` - Similar
+            * `GENÉRICO` - Genérico
+            * `ESPECÍFICO` - Específico
+            * `FITOTERÁPICO` - Fitoterápico
+            * `TERAPIA_AVANCADA` - Produto de Terapia Avançada
+            * `RADIOFARMACO` - Radiofármaco
+            * `OUTRO` - Outro
+        prescription_type:
+          allOf:
+          - $ref: '#/components/schemas/PrescriptionTypeEnum'
+          readOnly: true
+          description: |-
+            Tarja do medicamento (coluna TARJA)
+
+            * `SEM_TARJA` - Sem Tarja
+            * `VERMELHA` - Tarja Vermelha
+            * `VERMELHA_SOB_RESTRICAO` - Tarja Vermelha sob Restrição
+            * `PRETA` - Tarja Preta
+            * `AMARELA` - Tarja Amarela
+            * `OUTRA` - Outra
+        anvisa_registration:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Número de registro do produto na ANVISA (coluna REGISTRO)
+          maxLength: 20
+      required:
+      - active_principle
+      - anvisa_registration
+      - commercial_name
+      - id
+      - manufacturer
+      - prescription_type
+      - presentation
+      - product_type
+      - therapeutic_class
+    NullEnum:
+      enum:
+      - null
+    PaginatedAccessAuditLogList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessAuditLog'
+    PaginatedCaregiverLinkList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaregiverLink'
+    PaginatedEmergencyContactList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmergencyContact'
+    PaginatedLabResultList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LabResult'
+    PaginatedMedicalDocumentListList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MedicalDocumentList'
+    PaginatedMedicationInteractionList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MedicationInteraction'
+    PaginatedMedicationsCatalogList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MedicationsCatalog'
+    PaginatedProfileList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Profile'
+    PaginatedSharedLinkList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedLink'
+    PaginatedSosEventList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SosEvent'
+    PaginatedTreatmentList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Treatment'
+    PaginatedVaccinationRecordList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/VaccinationRecord'
+    PasswordChange:
+      type: object
+      properties:
+        new_password1:
+          type: string
+          maxLength: 128
+        new_password2:
+          type: string
+          maxLength: 128
+      required:
+      - new_password1
+      - new_password2
+    PasswordResetConfirm:
+      type: object
+      properties:
+        token:
+          type: string
+        new_password1:
+          type: string
+          writeOnly: true
+        new_password2:
+          type: string
+          writeOnly: true
+      required:
+      - new_password1
+      - new_password2
+      - token
+    PasswordResetRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+      - email
+    PatchedEmergencyContact:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        profile:
+          type: string
+          format: uuid
+          readOnly: true
+        contact_name:
+          type: string
+          maxLength: 255
+        phone_number:
+          type: string
+          maxLength: 20
+        phone_secondary:
+          type: string
+          nullable: true
+          maxLength: 20
+        relationship:
+          type: string
+          nullable: true
+          maxLength: 50
+        priority_order:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedEmergencyProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        profile:
+          type: string
+          format: uuid
+        profile_name:
+          type: string
+          readOnly: true
+        public_token:
+          type: string
+          readOnly: true
+        blood_type:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/BloodTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        weight_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+        is_organ_donor:
+          type: boolean
+        allergies_list:
+          type: string
+          nullable: true
+        continuous_medications:
+          type: string
+          nullable: true
+        surgical_history:
+          type: string
+          nullable: true
+        additional_notes:
+          type: string
+          nullable: true
+        chronic_conditions_list:
+          type: string
+          nullable: true
+        last_updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        contacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmergencyContact'
+          readOnly: true
+    PatchedLabResult:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        profile:
+          type: string
+          format: uuid
+          readOnly: true
+        profile_name:
+          type: string
+          readOnly: true
+        source_document:
+          type: string
+          format: uuid
+          nullable: true
+        source_document_title:
+          type: string
+          readOnly: true
+          nullable: true
+        test_name:
+          type: string
+          maxLength: 255
+        result_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+          nullable: true
+        result_unit:
+          type: string
+          nullable: true
+          maxLength: 50
+        reference_range_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+          nullable: true
+        reference_range_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+          nullable: true
+        collected_at:
+          type: string
+          format: date
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_above_reference:
+          type: string
+          readOnly: true
+        is_below_reference:
+          type: string
+          readOnly: true
+    PatchedProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        owner_user:
+          type: string
+          format: uuid
+          readOnly: true
+        linked_user:
+          type: string
+          format: uuid
+          nullable: true
+        profile_type:
+          $ref: '#/components/schemas/ProfileTypeEnum'
+        full_name:
+          type: string
+          maxLength: 255
+        cpf:
+          type: string
+          nullable: true
+          maxLength: 11
+        gender_biologic:
+          $ref: '#/components/schemas/GenderBiologicEnum'
+        date_of_birth:
+          type: string
+          format: date
+        view_mode_preference:
+          $ref: '#/components/schemas/ViewModePreferenceEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedTreatment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        profile:
+          type: string
+          format: uuid
+        medication:
+          type: string
+          format: uuid
+          nullable: true
+        medication_name:
+          type: string
+          readOnly: true
+        custom_medication_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        source_document:
+          type: string
+          format: uuid
+          nullable: true
+        prescribing_doctor_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        administration_route:
+          type: string
+          nullable: true
+          maxLength: 50
+        dosage_instruction:
+          type: string
+          maxLength: 255
+        interval_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        specific_times:
+          type: array
+          items:
+            type: string
+            format: time
+          nullable: true
+        is_prn:
+          type: boolean
+        scheduling_mode:
+          $ref: '#/components/schemas/SchedulingModeEnum'
+        tolerance_window_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        start_datetime:
+          type: string
+          format: date-time
+        end_datetime:
+          type: string
+          format: date-time
+          nullable: true
+        inventory_total_units:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        inventory_remaining_units:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        units_per_dose:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        inventory_alert_threshold:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        status:
+          $ref: '#/components/schemas/TreatmentStatusEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        interactions:
+          type: string
+          readOnly: true
+    PatchedUserDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        profile:
+          type: string
+          readOnly: true
+        dependents_summary:
+          type: string
+          readOnly: true
+    PatchedVaccinationRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        profile:
+          type: string
+          format: uuid
+        profile_name:
+          type: string
+          readOnly: true
+        source_document:
+          type: string
+          format: uuid
+          nullable: true
+        vaccine_name:
+          type: string
+          maxLength: 255
+        dose_label:
+          type: string
+          nullable: true
+          maxLength: 50
+        batch_number:
+          type: string
+          nullable: true
+          maxLength: 100
+        administered_at:
+          type: string
+          format: date
+        next_dose_due_at:
+          type: string
+          format: date
+          nullable: true
+        administered_at_location:
+          type: string
+          nullable: true
+          maxLength: 255
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        days_until_next_dose:
+          type: string
+          readOnly: true
+    PermissionLevelEnum:
+      enum:
+      - VISUALIZACAO
+      - GESTAO_COMPLETA
+      - APENAS_EMERGENCIA
+      type: string
+      description: |-
+        * `VISUALIZACAO` - Visualização
+        * `GESTAO_COMPLETA` - Gestão Completa
+        * `APENAS_EMERGENCIA` - Apenas Emergência
+    PrescriptionTypeEnum:
+      enum:
+      - SEM_TARJA
+      - VERMELHA
+      - VERMELHA_SOB_RESTRICAO
+      - PRETA
+      - AMARELA
+      - OUTRA
+      type: string
+      description: |-
+        * `SEM_TARJA` - Sem Tarja
+        * `VERMELHA` - Tarja Vermelha
+        * `VERMELHA_SOB_RESTRICAO` - Tarja Vermelha sob Restrição
+        * `PRETA` - Tarja Preta
+        * `AMARELA` - Tarja Amarela
+        * `OUTRA` - Outra
+    ProcessedStatusEnum:
+      enum:
+      - PENDING
+      - PROCESSING
+      - DONE
+      - FAILED
+      type: string
+      description: |-
+        * `PENDING` - Pendente
+        * `PROCESSING` - Processando
+        * `DONE` - Concluído
+        * `FAILED` - Falhou
+    ProductTypeEnum:
+      enum:
+      - NOVO
+      - BIOLOGICO
+      - SIMILAR
+      - GENÉRICO
+      - ESPECÍFICO
+      - FITOTERÁPICO
+      - TERAPIA_AVANCADA
+      - RADIOFARMACO
+      - OUTRO
+      type: string
+      description: |-
+        * `NOVO` - Novo
+        * `BIOLOGICO` - Biológico
+        * `SIMILAR` - Similar
+        * `GENÉRICO` - Genérico
+        * `ESPECÍFICO` - Específico
+        * `FITOTERÁPICO` - Fitoterápico
+        * `TERAPIA_AVANCADA` - Produto de Terapia Avançada
+        * `RADIOFARMACO` - Radiofármaco
+        * `OUTRO` - Outro
+    Profile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        owner_user:
+          type: string
+          format: uuid
+          readOnly: true
+        linked_user:
+          type: string
+          format: uuid
+          nullable: true
+        profile_type:
+          $ref: '#/components/schemas/ProfileTypeEnum'
+        full_name:
+          type: string
+          maxLength: 255
+        cpf:
+          type: string
+          nullable: true
+          maxLength: 11
+        gender_biologic:
+          $ref: '#/components/schemas/GenderBiologicEnum'
+        date_of_birth:
+          type: string
+          format: date
+        view_mode_preference:
+          $ref: '#/components/schemas/ViewModePreferenceEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - date_of_birth
+      - full_name
+      - gender_biologic
+      - id
+      - owner_user
+      - profile_type
+      - updated_at
+    ProfileCreate:
+      type: object
+      description: |-
+        Serializer para criação de perfis (TITULAR ou DEPENDENTE).
+        Valida que:
+        - Se profile_type for TITULAR, o usuário não pode ter outro TITULAR ativo.
+      properties:
+        profile_type:
+          $ref: '#/components/schemas/ProfileTypeEnum'
+        full_name:
+          type: string
+          maxLength: 255
+        cpf:
+          type: string
+          nullable: true
+          maxLength: 11
+        gender_biologic:
+          $ref: '#/components/schemas/GenderBiologicEnum'
+        date_of_birth:
+          type: string
+          format: date
+        view_mode_preference:
+          allOf:
+          - $ref: '#/components/schemas/ViewModePreferenceEnum'
+          default: PADRAO
+      required:
+      - date_of_birth
+      - full_name
+      - gender_biologic
+      - profile_type
+    ProfileLinkUser:
+      type: object
+      description: Serializer para vincular um perfil dependente a uma conta de usuário
+        existente.
+      properties:
+        user_id:
+          type: string
+          format: uuid
+      required:
+      - user_id
+    ProfileTypeEnum:
+      enum:
+      - TITULAR
+      - DEPENDENTE_CRIANCA
+      - DEPENDENTE_IDOSO
+      type: string
+      description: |-
+        * `TITULAR` - Titular
+        * `DEPENDENTE_CRIANCA` - Dependente Criança
+        * `DEPENDENTE_IDOSO` - Dependente Idoso
+    RestAuthDetail:
+      type: object
+      properties:
+        detail:
+          type: string
+          readOnly: true
+      required:
+      - detail
+    RoleEnum:
+      enum:
+      - USUARIO_PRINCIPAL
+      - ADMIN
+      type: string
+      description: |-
+        * `USUARIO_PRINCIPAL` - Usuário Principal
+        * `ADMIN` - Administrador
+    SchedulingModeEnum:
+      enum:
+      - HORARIO_FIXO
+      - A_PARTIR_ULTIMA_DOSE
+      type: string
+      description: |-
+        * `HORARIO_FIXO` - Horário Fixo
+        * `A_PARTIR_ULTIMA_DOSE` - A Partir da Última Dose
+    ScopeEnum:
+      enum:
+      - PERFIL_EMERGENCIA
+      - DOCUMENTO_UNICO
+      - PRONTUARIO_COMPLETO
+      type: string
+      description: |-
+        * `PERFIL_EMERGENCIA` - Perfil de Emergência
+        * `DOCUMENTO_UNICO` - Documento Único
+        * `PRONTUARIO_COMPLETO` - Prontuário Completo
+    SeverityEnum:
+      enum:
+      - LEVE
+      - MODERADA
+      - GRAVE
+      type: string
+      description: |-
+        * `LEVE` - Leve
+        * `MODERADA` - Moderada
+        * `GRAVE` - Grave
+    SharedLink:
+      type: object
+      description: Resposta para o dono/cuidador. Inclui a URL completa e flags de
+        estado.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        profile:
+          type: string
+          format: uuid
+          readOnly: true
+        created_by_user:
+          type: string
+          format: uuid
+          readOnly: true
+        created_by_email:
+          type: string
+          readOnly: true
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/ScopeEnum'
+          readOnly: true
+        resource_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        access_token:
+          type: string
+          readOnly: true
+        share_url:
+          type: string
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        max_views:
+          type: integer
+          readOnly: true
+          nullable: true
+        view_count:
+          type: integer
+          readOnly: true
+        revoked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_expired:
+          type: string
+          readOnly: true
+        is_revoked:
+          type: string
+          readOnly: true
+        is_view_limit_reached:
+          type: string
+          readOnly: true
+        is_active:
+          type: string
+          readOnly: true
+      required:
+      - access_token
+      - created_at
+      - created_by_email
+      - created_by_user
+      - expires_at
+      - id
+      - is_active
+      - is_expired
+      - is_revoked
+      - is_view_limit_reached
+      - max_views
+      - profile
+      - resource_id
+      - revoked_at
+      - scope
+      - share_url
+      - view_count
+    SosEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        profile:
+          type: string
+          format: uuid
+        profile_name:
+          type: string
+          readOnly: true
+        trigger_source:
+          $ref: '#/components/schemas/TriggerSourceEnum'
+        event_datetime:
+          type: string
+          format: date-time
+          readOnly: true
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,8})?$
+          nullable: true
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,8})?$
+          nullable: true
+        accuracy_meters:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SosEventStatusEnum'
+          readOnly: true
+        resolved_by_user:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        resolved_by_email:
+          type: string
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/SosNotification'
+          readOnly: true
+      required:
+      - event_datetime
+      - id
+      - notifications
+      - profile
+      - profile_name
+      - resolved_at
+      - resolved_by_email
+      - resolved_by_user
+      - status
+      - trigger_source
+    SosEventStatusEnum:
+      enum:
+      - ALERTA_DISPARADO
+      - SOCORRO_A_CAMINHO
+      - RESOLVIDO
+      - FALSO_ALARME
+      type: string
+      description: |-
+        * `ALERTA_DISPARADO` - Alerta Disparado
+        * `SOCORRO_A_CAMINHO` - Socorro a Caminho
+        * `RESOLVIDO` - Resolvido
+        * `FALSO_ALARME` - Falso Alarme
+    SosNotification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        emergency_contact:
+          type: string
+          format: uuid
+          nullable: true
+        contact_name:
+          type: string
+          readOnly: true
+        contact_phone:
+          type: string
+          readOnly: true
+        notified_at:
+          type: string
+          format: date-time
+          readOnly: true
+        delivery_status:
+          $ref: '#/components/schemas/DeliveryStatusEnum'
+      required:
+      - contact_name
+      - contact_phone
+      - id
+      - notified_at
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    Treatment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        profile:
+          type: string
+          format: uuid
+        medication:
+          type: string
+          format: uuid
+          nullable: true
+        medication_name:
+          type: string
+          readOnly: true
+        custom_medication_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        source_document:
+          type: string
+          format: uuid
+          nullable: true
+        prescribing_doctor_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        administration_route:
+          type: string
+          nullable: true
+          maxLength: 50
+        dosage_instruction:
+          type: string
+          maxLength: 255
+        interval_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        specific_times:
+          type: array
+          items:
+            type: string
+            format: time
+          nullable: true
+        is_prn:
+          type: boolean
+        scheduling_mode:
+          $ref: '#/components/schemas/SchedulingModeEnum'
+        tolerance_window_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        start_datetime:
+          type: string
+          format: date-time
+        end_datetime:
+          type: string
+          format: date-time
+          nullable: true
+        inventory_total_units:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        inventory_remaining_units:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        units_per_dose:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        inventory_alert_threshold:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        status:
+          $ref: '#/components/schemas/TreatmentStatusEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        interactions:
+          type: string
+          readOnly: true
+      required:
+      - created_at
+      - dosage_instruction
+      - id
+      - interactions
+      - medication_name
+      - profile
+      - start_datetime
+      - updated_at
+    TreatmentStatusEnum:
+      enum:
+      - ATIVO
+      - PAUSADO
+      - CONCLUIDO
+      type: string
+      description: |-
+        * `ATIVO` - Ativo
+        * `PAUSADO` - Pausado
+        * `CONCLUIDO` - Concluído
+    TreatmentStock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        medication_name:
+          type: string
+          readOnly: true
+        custom_medication_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        inventory_total_units:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        inventory_remaining_units:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        inventory_alert_threshold:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        stock_status:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - medication_name
+      - stock_status
+    TriggerSourceEnum:
+      enum:
+      - APP_BUTTON
+      - WEARABLE_FALL_DETECT
+      - VOICE_COMMAND
+      type: string
+      description: |-
+        * `APP_BUTTON` - Botão no App
+        * `WEARABLE_FALL_DETECT` - Detector de Queda (Wearable)
+        * `VOICE_COMMAND` - Comando de Voz
+    UserDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        profile:
+          type: string
+          readOnly: true
+        dependents_summary:
+          type: string
+          readOnly: true
+      required:
+      - created_at
+      - dependents_summary
+      - email
+      - id
+      - profile
+      - updated_at
+    VaccinationRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        profile:
+          type: string
+          format: uuid
+        profile_name:
+          type: string
+          readOnly: true
+        source_document:
+          type: string
+          format: uuid
+          nullable: true
+        vaccine_name:
+          type: string
+          maxLength: 255
+        dose_label:
+          type: string
+          nullable: true
+          maxLength: 50
+        batch_number:
+          type: string
+          nullable: true
+          maxLength: 100
+        administered_at:
+          type: string
+          format: date
+        next_dose_due_at:
+          type: string
+          format: date
+          nullable: true
+        administered_at_location:
+          type: string
+          nullable: true
+          maxLength: 255
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        days_until_next_dose:
+          type: string
+          readOnly: true
+      required:
+      - administered_at
+      - created_at
+      - days_until_next_dose
+      - id
+      - profile
+      - profile_name
+      - vaccine_name
+    ViewModePreferenceEnum:
+      enum:
+      - PADRAO
+      - IDOSO
+      - ESCURO
+      - IDOSO_ESCURO
+      type: string
+      description: |-
+        * `PADRAO` - Padrão
+        * `IDOSO` - Idoso
+        * `ESCURO` - Escuro
+        * `IDOSO_ESCURO` - Idoso Escuro
