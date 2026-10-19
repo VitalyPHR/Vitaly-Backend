@@ -26,9 +26,6 @@ COLUMN_MAP = {
     'TARJA':                                   'prescription_type',
 }
 
-# Linhas de cabeçalho a pular antes dos dados (a linha 42 é o header real)
-SKIPROWS = 41
-
 
 # ─────────────────────────────────────────────────────────────
 # Normalização de valores
@@ -137,12 +134,20 @@ class Command(BaseCommand):
         try:
             df = pd.read_excel(
                 file_path,
-                skiprows=SKIPROWS,
+                sheet_name='Lista PMC',
                 engine='openpyxl',
-                dtype=str,  # tudo como string, normalizamos depois
+                dtype=str,
             )
-        except Exception as exc:    
-            raise CommandError(f"Erro ao ler planilha: {exc}")
+
+        except ValueError as exc:
+            raise CommandError(
+                f"Erro ao localizar a aba 'Lista PMC': {exc}"
+            )
+
+        except Exception as exc:
+            raise CommandError(
+                f"Erro ao ler planilha: {exc}"
+            )
 
         # Verifica se as colunas esperadas existem
         missing = [col for col in COLUMN_MAP if col not in df.columns]

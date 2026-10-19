@@ -97,3 +97,50 @@ class CaregiverInviteSerializer(serializers.Serializer):
         send_caregiver_invite_email.delay(caregiver_email, invite_token, dependent_profile.full_name)
         
         return link
+    
+
+class CaregiverInviteInfoSerializer(serializers.ModelSerializer):
+    """
+    Serializer PÚBLICO — mostra info do convite antes do usuário logar.
+    NÃO expõe ids internos nem o próprio invite_token.
+    """
+    dependent_profile_name = serializers.CharField(
+        source='dependent_profile.full_name', read_only=True,
+    )
+    invited_by_email = serializers.CharField(
+        source='dependent_profile.owner_user.email', read_only=True,
+    )
+
+    class Meta:
+        model = CaregiverLink
+        fields = [
+            'dependent_profile_name',
+            'invited_by_email',
+            'invite_expires_at',
+            'status',
+        ]
+
+
+class MyPendingInviteSerializer(serializers.ModelSerializer):
+    """
+    Serializer para a lista de convites pendentes do usuário logado.
+    Expõe o invite_token (para o botão "aceitar" funcionar direto da lista).
+    """
+    dependent_profile_name = serializers.CharField(
+        source='dependent_profile.full_name', read_only=True,
+    )
+    invited_by_email = serializers.CharField(
+        source='dependent_profile.owner_user.email', read_only=True,
+    )
+
+    class Meta:
+        model = CaregiverLink
+        fields = [
+            'id',
+            'invite_token',
+            'dependent_profile',
+            'dependent_profile_name',
+            'invited_by_email',
+            'permission_level',
+            'invite_expires_at',
+        ]

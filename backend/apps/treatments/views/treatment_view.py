@@ -1,5 +1,5 @@
 from rest_framework import generics, permissions
-from apps.treatments.models import Treatment, TreatmentSchedule
+from apps.treatments.models import Treatment, TreatmentSchedule, StatusTreatments
 from apps.treatments.serializers import TreatmentSerializer, TreatmentScheduleSerializer
 from apps.records.permissions import HasProfileAccess
 from rest_framework.exceptions import PermissionDenied
@@ -11,12 +11,31 @@ class TreatmentListCreateView(generics.ListCreateAPIView):
     serializer_class = TreatmentSerializer
     permission_classes = [permissions.IsAuthenticated, HasProfileAccess]
 
+
     def get_queryset(self):
-        # Filtra pelo perfil atual (ou por perfil passado na query)
+        # Base: filtra pelo perfil atual (ou por perfil passado na query)
         profile_id = self.request.query_params.get('profile_id')
         if profile_id:
-            return Treatment.objects.filter(profile_id=profile_id)
-        return Treatment.objects.filter(profile__owner_user=self.request.user)
+            queryset = Treatment.objects.filter(profile_id=profile_id)
+        else:
+            queryset = Treatment.objects.filter(profile__owner_user=self.request.user)
+
+        # Filtro opcional por status
+        status_param = self.request.query_params.get('status')
+        if status_param:
+            status_param = status_param.upper()
+            valid_statuses = {choice.value for choice in StatusTreatments}
+            if status_param in valid_statuses:
+                queryset = queryset.filter(status=status_param)
+            else:
+                # Se quiser retornar 400 em status inválido, descomente:
+                # from rest_framework.exceptions import ValidationError
+                # raise ValidationError({'status': f'Status inválido. Use um de: {sorted(valid_statuses)}'})
+                # Ou simplesmente ignora / retorna vazio:
+                queryset = queryset.none()
+
+        return queryset
+    
 
     def perform_create(self, serializer):
         profile = serializer.validated_data.get('profile')
