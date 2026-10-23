@@ -29,7 +29,9 @@ O MinIO e seu cliente `mc` são compilados pelo Compose a partir de versões fix
   * **Linux (Ubuntu/Debian/Codespace):** `sudo apt install -y mkcert libnss3-tools`
   * **macOS:** `brew install mkcert`
   * **Windows:** `choco install mkcert` ou `scoop install mkcert`
-* **`make`** (opcional, mas recomendado para executar comandos simplificados).
+* **`make`** (opcional, mas recomendado para executar comandos simplificados):
+  * **macOS:** `brew install make`
+  * **windows:** `choco install make` ou `scoop install mkcert`
 
 ---
 

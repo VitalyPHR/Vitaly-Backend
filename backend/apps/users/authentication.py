@@ -1,28 +1,43 @@
+import logging
+
 from rest_framework_simplejwt.authentication import JWTAuthentication
-from rest_framework_simplejwt.exceptions import InvalidToken
+from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
+
+logger = logging.getLogger(__name__)
+
 
 class CookieJWTAuthentication(JWTAuthentication):
     """
-    Autenticação JWT que lê o token do cookie 'vitaly_access' quando
-    o cabeçalho Authorization não está presente.
+    Autenticação JWT via header (Swagger/Postman) ou cookie HttpOnly.
+
+    ⚠️ Regra de ouro: NUNCA levantar exceção aqui.
+    A decisão de bloquear acesso é sempre da permissão (`IsAuthenticated`),
+    não da camada de autenticação. Assim, views com `AllowAny`
+    (login, refresh, social, logout) continuam funcionando mesmo
+    quando o cookie está sujo/expirado.
     """
+
     def authenticate(self, request):
-        # 1. Tenta cabeçalho Authorization primeiro (útil para Swagger, Postman manual, etc.)
+        # 1. Header Authorization
         header = self.get_header(request)
         if header is not None:
             raw_token = self.get_raw_token(header)
             if raw_token is not None:
                 try:
-                    validated_token = self.get_validated_token(raw_token)
-                    return self.get_user(validated_token), validated_token
-                except InvalidToken:
-                    pass  # ignora e tenta o cookie
+                    validated = self.get_validated_token(raw_token)
+                    return self.get_user(validated), validated
+                except (InvalidToken, TokenError) as exc:
+                    logger.debug("[Auth] Header inválido: %s", type(exc).__name__)
+                    # Não retorna nada — cai para o cookie abaixo
 
-        # 2. Se não encontrou cabeçalho, procura no cookie vitaly_access
+        # 2. Cookie vitaly_access
         raw_token = request.COOKIES.get('vitaly_access')
-        if raw_token is not None:
-            validated_token = self.get_validated_token(raw_token)
-            return self.get_user(validated_token), validated_token
+        if raw_token is None:
+            return None
 
-        # 3. Nenhum token encontrado
-        return None
+        try:
+            validated = self.get_validated_token(raw_token)
+            return self.get_user(validated), validated
+        except (InvalidToken, TokenError) as exc:
+            logger.debug("[Auth] Cookie inválido: %s", type(exc).__name__)
+            return None

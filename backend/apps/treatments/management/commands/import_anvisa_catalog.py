@@ -152,20 +152,12 @@ class Command(BaseCommand):
         try:
             df = pd.read_excel(
                 file_path,
-                sheet_name="Lista PMC",
-                engine="openpyxl",
-                dtype=str,
+                skiprows=SKIPROWS,
+                engine='openpyxl',
+                dtype=str,  # tudo como string, normalizamos depois
             )
-
-        except ValueError as exc:
-            raise CommandError(
-                f"A aba 'Lista PMC' não foi encontrada no arquivo: {exc}"
-            )
-
-        except Exception as exc:
-            raise CommandError(
-                f"Erro ao ler planilha: {exc}"
-            )
+        except Exception as exc:    
+            raise CommandError(f"Erro ao ler planilha: {exc}")
 
         # Remove espaços acidentais dos nomes das colunas
         df.columns = [

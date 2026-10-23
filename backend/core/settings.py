@@ -190,6 +190,12 @@ CELERY_BEAT_SCHEDULE = {
 EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
 
 
+# ── Compartilhamento de links ────────────────────────────
+# URL base do frontend que renderiza a página pública.
+# O backend monta: f"{SHARING_BASE_URL}/shared/{token}"
+SHARING_BASE_URL = os.getenv('SHARING_BASE_URL', 'http://localhost:5173').rstrip('/')
+
+
 
 # Password validation
 # https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
@@ -300,7 +306,7 @@ ACCOUNT_EMAIL_VERIFICATION = 'none'
 
 LANGUAGE_CODE = 'pt-br'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/Sao_Paulo'
 
 USE_I18N = True
 
