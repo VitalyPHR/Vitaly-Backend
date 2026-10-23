@@ -195,6 +195,57 @@ CRF_MG_CACHE_TTL=86400
 
 ### 🔧 Troubleshooting
 
+#### `make migrate` com timeout ao conectar em `db:5432` no Codespace
+
+Neste ambiente, o PostgreSQL estava saudável, mas o firewall legado tinha política
+`FORWARD DROP` e bloqueava o tráfego entre os containers. A regra de liberação
+copiada de outro Codespace usava `br-64f675c11fcc`, enquanto a bridge atual era
+`br-04d5436d5878`. O `iptables` aceita uma regra para uma interface inexistente,
+mas ela não corresponde ao tráfego da interface atual. A bridge e a sub-rede podem
+mudar quando a rede Docker é recriada.
+
+Para verificar esse caso:
+
+```bash
+docker compose ps db
+docker compose exec -T backend python -c 'import socket; socket.create_connection(("db", 5432), timeout=5).close(); print("Conexão OK")'
+sudo iptables-legacy -S FORWARD
+sudo iptables-legacy -S DOCKER-USER
+```
+
+Se o banco estiver saudável e o firewall legado estiver bloqueando o tráfego,
+execute na raiz do projeto, com os containers iniciados. O comando abaixo obtém
+a ervrede atual do siço `db` e libera somente tráfego interno da sua bridge:
+
+```bash
+(
+  set -eu
+  vitaly_db_container=$(docker compose ps -q db)
+  test -n "$vitaly_db_container"
+  vitaly_network=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.NetworkID}}{{end}}' "$vitaly_db_container")
+  vitaly_network_id=$(docker network inspect --format '{{.Id}}' "$vitaly_network")
+  vitaly_bridge=$(docker network inspect --format '{{index .Options "com.docker.network.bridge.name"}}' "$vitaly_network")
+  if [ -z "$vitaly_bridge" ]; then
+    vitaly_bridge="br-$(printf '%s' "$vitaly_network_id" | cut -c1-12)"
+  fi
+  vitaly_subnet=$(docker network inspect --format '{{range .IPAM.Config}}{{println .Subnet}}{{end}}' "$vitaly_network" | awk '/^[0-9]+\./ {print; exit}')
+  test -n "$vitaly_subnet"
+  sudo iptables-legacy -C DOCKER-USER \
+    -i "$vitaly_bridge" -o "$vitaly_bridge" \
+    -s "$vitaly_subnet" -d "$vitaly_subnet" \
+    -m comment --comment vitaly-internal-network -j ACCEPT || \
+  sudo iptables-legacy -I DOCKER-USER 1 \
+    -i "$vitaly_bridge" -o "$vitaly_bridge" \
+    -s "$vitaly_subnet" -d "$vitaly_subnet" \
+    -m comment --comment vitaly-internal-network -j ACCEPT
+)
+make migrate
+```
+
+Esse comando considera a configuração atual do Compose, com uma única rede IPv4
+para o serviço `db`. Pode ser repetido sem duplicar a regra. A regra é temporária:
+se o firewall for reiniciado ou a rede Docker recriada, execute novamente.
+
 | Sintoma | Causa provável | Solução |
 |---|---|---|
 | `Unknown command: 'import_anvisa_catalog'` | Arquivo não está em `management/commands/` | Verifique a estrutura da pasta |
