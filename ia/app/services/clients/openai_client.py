@@ -11,7 +11,19 @@ async def generate(route, key, messages, system):
                   "max_tokens": 1024, "temperature": 0.2},
         )
         response.raise_for_status()
-        choice = response.json()["choices"][0]
-        if choice.get("finish_reason") == "content_filter" or choice["message"].get("refusal"):
+        data = response.json()
+        if not isinstance(data, dict) or not isinstance(data.get("choices"), list) or not data["choices"]:
+            raise ValueError("Resposta inválida")
+        choice = data["choices"][0]
+        if not isinstance(choice, dict):
+            raise ValueError("Resposta inválida")
+        if choice.get("finish_reason") == "content_filter":
             raise ContentRejected()
-        return choice["message"]["content"]
+        message = choice.get("message")
+        if not isinstance(message, dict):
+            raise ValueError("Resposta inválida")
+        if message.get("refusal"):
+            raise ContentRejected()
+        if not isinstance(message.get("content"), str):
+            raise ValueError("Resposta inválida")
+        return message["content"]

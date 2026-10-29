@@ -144,3 +144,91 @@ def test_redis_unavailable_fails_closed(env, redis):
         response = client.post('/internal/chat', json=payload(), headers={'Authorization': 'Bearer ' + 't' * 48})
         assert response.status_code == 503
         assert 'synthetic' not in response.text
+
+
+@pytest.fixture
+def provider_http(env, monkeypatch):
+    """Exercita os adapters reais sem sair do transporte HTTP fictício."""
+    real_client = httpx.AsyncClient
+
+    def configure(provider, body, *, fallback_body=None, reject_fallback=False):
+        monkeypatch.setenv('AI_MODE', 'live')
+        monkeypatch.setenv('ONE_KEY', 'synthetic-one')
+        monkeypatch.setenv('TWO_KEY', 'synthetic-two')
+        monkeypatch.setenv('AI_ROUTES', json.dumps([
+            {'provider': provider, 'model': 'primary', 'key_env': 'ONE_KEY',
+             'base_url': 'https://primary.example/v1'},
+            {'provider': 'openai', 'model': 'fallback', 'key_env': 'TWO_KEY',
+             'base_url': 'https://fallback.example/v1'}]))
+
+        def handler(request):
+            if request.url.host == 'primary.example':
+                return httpx.Response(200, json=body)
+            assert request.url.host == 'fallback.example'
+            if reject_fallback:
+                pytest.fail('Uma rejeição de segurança não deve reenviar o conteúdo')
+            return httpx.Response(200, json=fallback_body if fallback_body is not None else
+                                  {'choices': [{'message': {'content': 'Resposta fictícia alternativa'}}]})
+
+        monkeypatch.setattr(httpx, 'AsyncClient', lambda **kwargs:
+                            real_client(transport=httpx.MockTransport(handler), **kwargs))
+
+    return configure
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('body', [
+    {'choices': [None]},
+    {'choices': [{'message': None}]},
+    {'choices': 'invalid'},
+    {'choices': []},
+    {'choices': [{'message': {'content': ['invalid']}}]},
+    [],
+])
+async def test_malformed_openai_response_uses_fallback(provider_http, redis, body):
+    provider_http('openai', body)
+    result = await generate(ChatRequest(**payload()), redis)
+    assert (result.model, result.answer) == ('fallback', 'Resposta fictícia alternativa')
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('body', [
+    {'candidates': [None]},
+    {'candidates': [{'content': {'parts': [None]}}]},
+    {'candidates': [{'content': {'parts': 'invalid'}}]},
+    {'candidates': [{'content': {'parts': [{'text': None}]}}]},
+    {'candidates': [{'content': None}]},
+    {'promptFeedback': None},
+    {'candidates': {}},
+    {'candidates': []},
+    [],
+])
+async def test_malformed_gemini_response_uses_fallback(provider_http, redis, body):
+    provider_http('gemini', body)
+    result = await generate(ChatRequest(**payload()), redis)
+    assert (result.model, result.answer) == ('fallback', 'Resposta fictícia alternativa')
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('provider, body', [
+    ('openai', {'choices': [{'finish_reason': 'content_filter'}]}),
+    ('openai', {'choices': [{'message': {'refusal': 'Rejeição fictícia'}}]}),
+    ('gemini', {'promptFeedback': {'blockReason': 'SAFETY'}}),
+    ('gemini', {'candidates': [{'finishReason': 'SAFETY'}]}),
+    ('gemini', {'promptFeedback': None, 'candidates': [{'finishReason': 'SAFETY'}]}),
+])
+async def test_provider_safety_rejection_never_retries_content(provider_http, redis, provider, body):
+    provider_http(provider, body, reject_fallback=True)
+    with pytest.raises(ProviderUnavailable):
+        await generate(ChatRequest(**payload()), redis)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('provider, body', [
+    ('openai', {'choices': [None]}),
+    ('gemini', {'candidates': [None]}),
+])
+async def test_all_malformed_routes_return_unavailable(provider_http, redis, provider, body):
+    provider_http(provider, body, fallback_body={'choices': [None]})
+    with pytest.raises(ProviderUnavailable):
+        await generate(ChatRequest(**payload()), redis)
