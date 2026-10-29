@@ -14,6 +14,13 @@ CSRF_TRUSTED_ORIGINS = [host.strip() for host in os.getenv('CSRF_TRUSTED_ORIGINS
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', os.getenv('SECURE_PROXY_SSL_HEADER_VALUE', 'https'))
 
 
+# ── Fallback externo de interações (CRF-MG) ─────────────────
+CRF_MG_API_URL = os.getenv('CRF_MG_API_URL', '').rstrip('/')
+CRF_MG_API_KEY = os.getenv('CRF_MG_API_KEY', '')
+CRF_MG_TIMEOUT = int(os.getenv('CRF_MG_TIMEOUT', '5'))       # segundos
+CRF_MG_CACHE_TTL = int(os.getenv('CRF_MG_CACHE_TTL', str(60 * 60 * 24)))  # 24h
+
+
 # Application definition
 
 INSTALLED_APPS = [
@@ -61,6 +68,10 @@ AWS_ACCESS_KEY_ID = os.getenv('MINIO_ACCESS_KEY', 'minioadmin')
 AWS_SECRET_ACCESS_KEY = os.getenv('MINIO_SECRET_KEY', 'minioadmin')
 AWS_STORAGE_BUCKET_NAME = os.getenv('MINIO_BUCKET_NAME', 'vitaly-docs')
 AWS_S3_ENDPOINT_URL = os.getenv('MINIO_ENDPOINT', 'http://minio:9000')
+AWS_S3_EXTERNAL_ENDPOINT_URL = os.getenv(
+    'MINIO_EXTERNAL_ENDPOINT',
+    'http://localhost:9000',
+)
 AWS_S3_REGION_NAME = os.getenv('AWS_REGION', 'us-east-1')
 AWS_DEFAULT_ACL = None               # Privado (herda a regra do bucket)
 AWS_QUERYSTRING_AUTH = True          # Gera URLs assinadas temporárias
@@ -70,7 +81,7 @@ AWS_S3_FILE_OVERWRITE = False        # Impede sobrescrever arquivos com o mesmo 
 
 STORAGES = {
     "default": {
-        "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+        "BACKEND": "core.storage.MinioPublicStorage",
     },
     "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
@@ -126,6 +137,8 @@ REST_FRAMEWORK = {
         'apps.users.permissions.FingerprintPermission',    # Valida fingerprint
     ],
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 20,
 }
 
 SPECTACULAR_SETTINGS = {
@@ -179,6 +192,12 @@ CELERY_BEAT_SCHEDULE = {
 # email settings
 
 EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+
+
+# ── Compartilhamento de links ────────────────────────────
+# URL base do frontend que renderiza a página pública.
+# O backend monta: f"{SHARING_BASE_URL}/shared/{token}"
+SHARING_BASE_URL = os.getenv('SHARING_BASE_URL', 'http://localhost:5173').rstrip('/')
 
 
 
@@ -293,7 +312,7 @@ ACCOUNT_EMAIL_VERIFICATION = 'none'
 
 LANGUAGE_CODE = 'pt-br'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/Sao_Paulo'
 
 USE_I18N = True
 

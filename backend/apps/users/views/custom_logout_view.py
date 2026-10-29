@@ -1,46 +1,78 @@
+import logging
+
 from rest_framework import status
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from dj_rest_auth.views import LogoutView
 from rest_framework_simplejwt.tokens import RefreshToken
-from apps.sharing.models import AccessAuditLog, AuditAction
+
+from apps.sharing.models import AuditAction
 from common.services import log_audit_action
-import logging
 
 logger = logging.getLogger(__name__)
 
+
+# ─────────────────────────────────────────────────────────────
+# Constantes de módulo (fora da classe)
+# ─────────────────────────────────────────────────────────────
+
+# Nome do cookie + path usado no `set_cookie`.
+# IMPORTANTE: o `path` precisa ser idêntico ao que foi usado no `set_cookie`,
+# senão o navegador ignora o `delete_cookie`.
+COOKIES_TO_CLEAR = (
+    ('vitaly_access', '/api'),
+    ('vitaly_refresh', '/api'),
+    ('vitaly_fingerprint', '/'),
+    ('csrftoken', '/'),
+    ('sessionid', '/'),
+)
+
+
 class CustomLogoutView(LogoutView):
+    """
+    Logout sempre limpa os cookies, **mesmo** quando:
+      - O usuário não está autenticado (cookie expirado/inválido)
+      - O refresh token já foi blacklistado
+    Isso garante que o frontend consiga sair de um estado inconsistente.
+    """
+    permission_classes = [AllowAny]
+
     def post(self, request, *args, **kwargs):
-        # O logout padrão do dj-rest-auth usa o refresh token enviado via cookie ou body
-        # Como estamos usando cookie HttpOnly, devemos obtê-lo do request.COOKIES
-        current_user = request.user
-        user_authenticated = current_user.is_authenticated
-        
-        
+        # 1. Tenta invalidar o refresh token — se falhar, segue o baile
         refresh_token = request.COOKIES.get('vitaly_refresh')
-        
         if refresh_token:
             try:
-                # Invalida o refresh token
-                token = RefreshToken(refresh_token)
-                token.blacklist()
-            except Exception as e:
-                logger.error(f"Erro ao invalidar refresh token: {e}")
+                RefreshToken(refresh_token).blacklist()
+            except Exception as exc:
+                logger.debug("[Logout] refresh token já inválido: %s", exc)
 
-        # Remover cookies
-        response = Response({'detail': 'Logout realizado com sucesso'}, status=status.HTTP_200_OK)
-        response.delete_cookie('vitaly_access', path='/api')
-        response.delete_cookie('vitaly_refresh', path='/api')
-        response.delete_cookie('vitaly_fingerprint', path='/')
-
-        # Log de logout
-        if user_authenticated:
+        # 2. Log de auditoria (só se deu pra identificar o usuário)
+        if request.user and request.user.is_authenticated:
             log_audit_action(
-                acting_user=current_user,
+                acting_user=request.user,
                 action=AuditAction.LOGOUT,
                 resource_type='AUTH',
                 resource_id=request.user.id,
-                request=request
+                request=request,
             )
-            
-            print(f"Logout realizado para o usuário: {current_user.email}")
+
+        # 3. Resposta
+        response = Response(
+            {'detail': 'Logout realizado com sucesso'},
+            status=status.HTTP_200_OK,
+        )
+
+        # 4. Apaga todos os cookies de sessão
+        # Dupla chamada: `delete_cookie` + `set_cookie(max_age=0)`.
+        # Alguns navegadores só respeitam uma das duas formas.
+        for name, path in COOKIES_TO_CLEAR:
+            response.delete_cookie(name, path=path, samesite='Lax')
+            response.set_cookie(
+                name,
+                value='',
+                max_age=0,
+                path=path,
+                samesite='Lax',
+            )
+
         return response

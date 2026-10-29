@@ -30,7 +30,9 @@ O MinIO e seu cliente `mc` são compilados pelo Compose a partir de versões fix
   * **Linux (Ubuntu/Debian/Codespace):** `sudo apt install -y mkcert libnss3-tools`
   * **macOS:** `brew install mkcert`
   * **Windows:** `choco install mkcert` ou `scoop install mkcert`
-* **`make`** (opcional, mas recomendado para executar comandos simplificados).
+* **`make`** (opcional, mas recomendado para executar comandos simplificados):
+  * **macOS:** `brew install make`
+  * **windows:** `choco install make` ou `scoop install mkcert`
 
 ---
 
@@ -145,7 +147,116 @@ docker compose exec backend python manage.py createsuperuser
 
 ```
 
----
+### Importar catálogo de medicamentos (ANVISA)
+
+O catálogo de medicamentos é populado a partir da planilha PMC da ANVISA.
+O arquivo deve ser baixado manualmente em:
+
+https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/cmed/precos
+
+Coloque o arquivo em `data/raw/anvisa/ANVISA_PMC_2026_09.xlsx` e rode:
+
+```bash
+make import_anvisa_catalog
+```
+
+### Importar interações medicamentosas (DDInter 2.0)
+
+Após importar o catálogo da ANVISA, importe as interações do DDInter:
+
+```bash
+make import_ddinter_interactions
+```
+
+### 📦 Fallback CRF-MG
+
+Serviço externo do **Conselho Regional de Farmácia de Minas Gerais** que cobre interações graves validadas por especialistas. É opcional — o sistema funciona sem ele.
+
+#### Configuração
+
+No `.env`:
+
+```env
+CRF_MG_API_URL=https://imses.crfmg.org.br
+CRF_MG_API_KEY=sua-chave-obtida-com-o-crf-mg
+CRF_MG_TIMEOUT=5
+CRF_MG_CACHE_TTL=86400
+```
+
+> [!NOTE]
+> Se a chave estiver vazia, o *fallback* é desabilitado automaticamente e o sistema continua funcionando apenas com as Camadas 1 e 2.
+
+
+#### Comportamento
+
+- Executa de forma assíncrona (**Celery**), fora do *request* HTTP.
+- Cacheia respostas no **Redis por 24h**.
+- Registra toda tentativa em `AccessAuditLog` (LGPD).
+- Envia email ao dono do perfil se encontrar interação `GRAVE`.
+
+### 🔧 Troubleshooting
+
+#### `make migrate` com timeout ao conectar em `db:5432` no Codespace
+
+Neste ambiente, o PostgreSQL estava saudável, mas o firewall legado tinha política
+`FORWARD DROP` e bloqueava o tráfego entre os containers. A regra de liberação
+copiada de outro Codespace usava `br-64f675c11fcc`, enquanto a bridge atual era
+`br-04d5436d5878`. O `iptables` aceita uma regra para uma interface inexistente,
+mas ela não corresponde ao tráfego da interface atual. A bridge e a sub-rede podem
+mudar quando a rede Docker é recriada.
+
+Para verificar esse caso:
+
+```bash
+docker compose ps db
+docker compose exec -T backend python -c 'import socket; socket.create_connection(("db", 5432), timeout=5).close(); print("Conexão OK")'
+sudo iptables-legacy -S FORWARD
+sudo iptables-legacy -S DOCKER-USER
+```
+
+Se o banco estiver saudável e o firewall legado estiver bloqueando o tráfego,
+execute na raiz do projeto, com os containers iniciados. O comando abaixo obtém
+a ervrede atual do siço `db` e libera somente tráfego interno da sua bridge:
+
+```bash
+(
+  set -eu
+  vitaly_db_container=$(docker compose ps -q db)
+  test -n "$vitaly_db_container"
+  vitaly_network=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.NetworkID}}{{end}}' "$vitaly_db_container")
+  vitaly_network_id=$(docker network inspect --format '{{.Id}}' "$vitaly_network")
+  vitaly_bridge=$(docker network inspect --format '{{index .Options "com.docker.network.bridge.name"}}' "$vitaly_network")
+  if [ -z "$vitaly_bridge" ]; then
+    vitaly_bridge="br-$(printf '%s' "$vitaly_network_id" | cut -c1-12)"
+  fi
+  vitaly_subnet=$(docker network inspect --format '{{range .IPAM.Config}}{{println .Subnet}}{{end}}' "$vitaly_network" | awk '/^[0-9]+\./ {print; exit}')
+  test -n "$vitaly_subnet"
+  sudo iptables-legacy -C DOCKER-USER \
+    -i "$vitaly_bridge" -o "$vitaly_bridge" \
+    -s "$vitaly_subnet" -d "$vitaly_subnet" \
+    -m comment --comment vitaly-internal-network -j ACCEPT || \
+  sudo iptables-legacy -I DOCKER-USER 1 \
+    -i "$vitaly_bridge" -o "$vitaly_bridge" \
+    -s "$vitaly_subnet" -d "$vitaly_subnet" \
+    -m comment --comment vitaly-internal-network -j ACCEPT
+)
+make migrate
+```
+
+Esse comando considera a configuração atual do Compose, com uma única rede IPv4
+para o serviço `db`. Pode ser repetido sem duplicar a regra. A regra é temporária:
+se o firewall for reiniciado ou a rede Docker recriada, execute novamente.
+
+| Sintoma | Causa provável | Solução |
+|---|---|---|
+| `Unknown command: 'import_anvisa_catalog'` | Arquivo não está em `management/commands/` | Verifique a estrutura da pasta |
+| Colunas não encontradas na planilha | Nome da coluna diferente no mês atual | Ajuste `COLUMN_MAP` no comando |
+| Tradução não encontrada | Caminho do dicionário errado | Use `--translation /app/apps/treatments/fixtures/ddi_to_pt.json` |
+| Fallback desabilitado (URL ou API key ausente) | `CRF_MG_API_KEY` vazia no `.env` | Normal — sistema funciona sem ele |
+| Timeout (5s) em Princípio A ↔ Princípio B | API do CRF-MG lenta ou fora do ar | Já tratado: retorna lista vazia e continua |
+| `CommandError: Colunas obrigatórias não encontradas` | CSV do DDInter com formato diferente | Verifique a versão do dataset |
+| Interações não aparecem no `POST /api/treatments/` | Camada 2 não populada | Rode `import_ddinter_interactions` |
+
 
 ## 🛠️ Atalhos do Makefile
 
@@ -163,6 +274,10 @@ Disponibilizamos um `Makefile` na raiz do repositório para facilitar o dia a di
 | `make superuser` | Abre a CLI para criação de um usuário administrador |
 | `make test-backend` | Executa a suíte de testes unitários do Django |
 | `make test-ia` | Executa a suíte de testes unitários do FastAPI (`pytest`) |
+| `make backend-bash` | Executa o bash do backend django |
+| `make check_medications_translation`| Verifica se o arquivo ddi_to_pt.json está ordenado alfabeticamente.|
+`make import_anvisa_catalog` | Importa o catálogo da Anvisa para o banco de dados.
+`make import_ddinter_interactions` | Importa as interações do DDI para o banco de dados. |
 
 ---
 
