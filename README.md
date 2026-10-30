@@ -45,6 +45,28 @@ cp .env.example .env
 > [!WARNING]
 > O arquivo `.env` original jamais deve ir para um commit! O arquivo `.gitignore` já está configurado para protegê-lo.
 
+#### Configurar o token interno da IA
+
+Antes de executar `make build`, preencha `AI_INTERNAL_TOKEN` no `.env`. Esse token autentica a comunicação entre Django e FastAPI e deve ter pelo menos **32 caracteres**, inclusive no modo simulado (`AI_MODE=mock`). Ele é gerado localmente e não é uma chave de API de provedor.
+
+Com Python instalado, execute na raiz do projeto (PowerShell, Bash ou terminal equivalente):
+
+```bash
+python -c "from pathlib import Path; import re, secrets; p = Path('.env'); text = p.read_text(encoding='utf-8'); text = re.sub(r'(?m)^AI_INTERNAL_TOKEN=[ \t]*(?=\r?$)', lambda _: 'AI_INTERNAL_TOKEN=' + secrets.token_urlsafe(48), text); p.write_text(text, encoding='utf-8')"
+```
+
+O comando preenche a variável vazia copiada do `.env.example`, sem exibir o token, e preserva um token já configurado. Mantenha o valor apenas no `.env` local; não o compartilhe na conversa nem o inclua em commits. O Compose disponibiliza esse mesmo valor para os dois serviços.
+
+Valide a configuração sem exibir credenciais:
+
+```bash
+docker compose config --quiet
+```
+
+Se o comando terminar sem erros, prossiga com os certificados e `make build`. A mensagem `required variable AI_INTERNAL_TOKEN is missing a value` indica que a variável está ausente ou vazia no `.env`; confira se a linha `AI_INTERNAL_TOKEN=` existe e execute o comando de geração acima.
+
+Para iniciar sem chamadas a provedores, mantenha `AI_MODE=mock`; nesse modo, `OPENAI_API_KEY` e `GEMINI_API_KEY` podem ficar vazias.
+
 ---
 
 ### 2️⃣ Gerar Certificados SSL Locais (HTTPS)
