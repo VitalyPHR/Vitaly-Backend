@@ -13,6 +13,7 @@ from apps.treatments.models import (
     MedicationsCatalog,
     MedicationInteraction,
     InteractionSeverity,
+    normalize_principle
 )
 
 
@@ -65,13 +66,6 @@ def _detect_columns(df: pd.DataFrame) -> dict:
     return detected
 
 
-def _normalize_key(text) -> str:
-    """Normaliza um texto para comparação case-insensitive."""
-    if text is None:
-        return ''
-    return str(text).strip().lower()
-
-
 # ─────────────────────────────────────────────────────────────
 # Comando
 # ─────────────────────────────────────────────────────────────
@@ -119,18 +113,16 @@ class Command(BaseCommand):
         # ─── 3. Carrega medicamentos canônicos por princípio ───
         # Para cada princípio ativo, escolhe UMA medicação representante.
         # Critério: menor commercial_name (mais curto, geralmente genérico).
-        self.stdout.write("📚 Indexando catálogo por princípio ativo...")
+        self.stdout.write("📚 Indexando catálogo por princípio ativo (normalizado)...")
         canonical: dict[str, MedicationsCatalog] = {}
         for med in MedicationsCatalog.objects.exclude(
-            active_principle__isnull=True
-        ).exclude(active_principle='').only('id', 'active_principle', 'commercial_name'):
-            key = _normalize_key(med.active_principle)
+            active_principle_normalized=''
+        ).only('id', 'active_principle_normalized', 'commercial_name'):
+            key = med.active_principle_normalized
             if key not in canonical:
                 canonical[key] = med
-            else:
-                # Prefere o nome comercial mais curto
-                if len(med.commercial_name) < len(canonical[key].commercial_name):
-                    canonical[key] = med
+            elif len(med.commercial_name) < len(canonical[key].commercial_name):
+                canonical[key] = med
 
         self.stdout.write(f"✅ {len(canonical)} princípios ativos indexados.")
 
@@ -179,8 +171,8 @@ class Command(BaseCommand):
                     continue
 
                 # Busca canônica
-                med_a = canonical.get(_normalize_key(pa_pt))
-                med_b = canonical.get(_normalize_key(pb_pt))
+                med_a = canonical.get(normalize_principle(pa_pt))
+                med_b = canonical.get(normalize_principle(pb_pt))
                 if not med_a or not med_b:
                     sem_match_catalogo += 1
                     continue

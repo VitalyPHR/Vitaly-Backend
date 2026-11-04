@@ -1,7 +1,7 @@
 from rest_framework import generics, permissions
 from rest_framework.exceptions import ValidationError
 from django.db.models import Q
-from apps.treatments.models import MedicationInteraction, MedicationsCatalog
+from apps.treatments.models import MedicationInteraction, MedicationsCatalog, normalize_principle
 from apps.treatments.serializers.medication_interaction_serializer import (
     MedicationInteractionSerializer,
 )
@@ -44,9 +44,10 @@ class MedicationInteractionListView(generics.ListAPIView):
             )
 
         if principle:
+            normalized = normalize_principle(principle)
             qs = qs.filter(
-                Q(medication_a__active_principle__icontains=principle) |
-                Q(medication_b__active_principle__icontains=principle)
+                Q(medication_a__active_principle_normalized__icontains=principle) |
+                Q(medication_b__active_principle_normalized__icontains=principle)
             )
 
         severity = self.request.query_params.get('severity')

@@ -8,7 +8,6 @@ from datetime import datetime, timedelta
 from datetime import time as datetime_time
 
 
-
 class StatusTreatments(models.TextChoices):
     ATIVO = 'ATIVO', 'Ativo'
     PAUSADO = 'PAUSADO', 'Pausado'
