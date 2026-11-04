@@ -3,12 +3,17 @@ from apps.treatments.models import Treatment, SchedulingMode
 
 class TreatmentSerializer(serializers.ModelSerializer):
     medication_name = serializers.CharField(source='medication.commercial_name', read_only=True)
+    medication_principle = serializers.CharField(         
+        source='medication.active_principle',
+        read_only=True,
+        allow_null=True,
+    )
     interactions = serializers.SerializerMethodField()
     
     class Meta:
         model = Treatment
         fields = [
-            'id', 'profile', 'medication', 'medication_name', 'custom_medication_name',
+            'id', 'profile', 'medication', 'medication_name', 'medication_principle', 'custom_medication_name',
             'source_document', 'prescribing_doctor_name', 'administration_route',
             'dosage_instruction', 'interval_minutes', 'specific_times', 'is_prn',
             'scheduling_mode', 'tolerance_window_minutes', 'start_datetime',

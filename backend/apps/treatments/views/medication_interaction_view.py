@@ -45,8 +45,8 @@ class MedicationInteractionListView(generics.ListAPIView):
 
         if principle:
             qs = qs.filter(
-                Q(medication_a__active_principle__iexact=principle) | 
-                Q(medication_b__active_principle__iexact=principle)
+                Q(medication_a__active_principle__icontains=principle) |
+                Q(medication_b__active_principle__icontains=principle)
             )
 
         severity = self.request.query_params.get('severity')
