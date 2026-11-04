@@ -1,5 +1,20 @@
 import uuid
 from django.db import models
+import re 
+import unicodedata
+
+
+def normalize_principle(text: str | None) -> str:
+    """Remove acentos, colapsa espaços e lowercase. Chave canônica de comparação."""
+    if not text:
+        return ''
+    # NFD separa letra+acento, depois removemos os combining marks
+    decomposed = unicodedata.normalize('NFD', text)
+    without_accents = ''.join(
+        c for c in decomposed if unicodedata.category(c) != 'Mn'
+    )
+    # Colapsa espaços e lowercase
+    return re.sub(r'\s+', ' ', without_accents).strip().lower()
 
 
 class ProductType(models.TextChoices):
@@ -25,6 +40,15 @@ class MedicationsCatalog(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     commercial_name = models.CharField(max_length=255)
     active_principle = models.CharField(max_length=255)
+    
+    active_principle_normalized = models.CharField(
+        max_length=255,
+        db_index=True,
+        editable=False,
+        blank=True,
+        help_text='Princípio ativo normalizado (sem acento, lowercase) para busca.',
+    )
+
     package_insert_text = models.TextField(null=True, blank=True)
 
     # REGISTRO ANVISA
@@ -68,6 +92,10 @@ class MedicationsCatalog(models.Model):
         db_index=True,
         help_text="Tarja do medicamento (coluna TARJA)"
     )
+
+    def save(self, *args, **kwargs):
+        self.active_principle_normalized = normalize_principle(self.active_principle)[:255]
+        super().save(*args, **kwargs)
 
     class Meta:
         db_table = 'medications_catalog'

@@ -5,7 +5,7 @@ import pandas as pd
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from apps.treatments.models import MedicationsCatalog
+from apps.treatments.models import MedicationsCatalog, normalize_principle
 
 
 COLUMN_MAP = {
@@ -200,6 +200,7 @@ class Command(BaseCommand):
                     anvisa_registration=registro,
                     commercial_name=nome[:255],
                     active_principle=(principio or "")[:255],
+                    active_principle_normalized=normalize_principle(principio)[:255],
                     manufacturer=(fabricante[:255] if fabricante else None),
                     presentation=(
                         apresentacao[:255] if apresentacao else None
