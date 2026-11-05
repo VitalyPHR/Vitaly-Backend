@@ -51,6 +51,8 @@ def test_rate_limit_and_validation(env, redis):
         assert client.post('/internal/chat', json=payload(), headers=headers).status_code == 429
         data = payload(); data['messages'][0]['role'] = 'system'
         assert client.post('/internal/chat', json=data, headers=headers).status_code == 422
+        data = payload(); data['mode'] = 'web'
+        assert client.post('/internal/chat', json=data, headers=headers).status_code == 422
 
 
 @pytest.mark.asyncio

@@ -53,6 +53,12 @@ um usuário autorizado ao perfil, com consentimento próprio, pode consultá-lo.
 
 3. Histórico: `GET /api/v1/ai/profiles/<profile_id>/chats/<chat_id>/`.
 
+O chat recebe somente alergias e tratamentos ativos do perfil; diagnósticos clínicos
+não integram o contexto. Perguntas sobre os próprios diagnósticos recebem uma resposta
+de escopo, sem inferi-los a partir de medicamentos ou alergias. A pesquisa externa não
+está disponível. Mensagens de pesquisas antigas que já estejam salvas no histórico
+não são enviadas ao modelo em conversas de perfil.
+
 Falhas de provider/Redis retornam 503 sem persistir mensagens parciais. Limite de
 requisições retorna 429 também no Django, com Retry-After de 60 segundos. Outra chamada
 simultânea no perfil retorna 400. Sem consentimento: 403. Perfil inacessível: 404.
