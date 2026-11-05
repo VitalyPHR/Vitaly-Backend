@@ -181,6 +181,11 @@ class Command(BaseCommand):
                 if str(med_a.id) > str(med_b.id):
                     med_a, med_b = med_b, med_a
 
+                # Defensivo: não criar interação do medicamento consigo mesmo
+                if med_a.id == med_b.id:
+                    duplicados_arquivo += 1
+                    continue
+
                 pair_key = (str(med_a.id), str(med_b.id))
                 if pair_key in pares_vistos:
                     duplicados_arquivo += 1
