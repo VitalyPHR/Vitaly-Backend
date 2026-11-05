@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from apps.users.models import Profile, ProfileTypes
+from apps.users.validators import validar_cpf
 
 
 class ProfileCreateSerializer(serializers.ModelSerializer):
@@ -28,6 +29,11 @@ class ProfileCreateSerializer(serializers.ModelSerializer):
     def validate(self, data):
         user = self.context['request'].user
         profile_type = data.get('profile_type')
+        cpf = data.get('cpf')
+        if cpf:
+            validar_cpf(cpf)
+            if Profile.objects.filter(cpf=cpf).exists():
+                raise serializers.ValidationError({'cpf': 'CPF ja cadastrado em outro perfil.'})
         
         # Valida se já existe um perfil ativo do mesmo tipo (apenas para TITULAR)
         if profile_type == ProfileTypes.TITULAR:
