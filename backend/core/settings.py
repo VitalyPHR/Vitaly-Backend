@@ -255,6 +255,8 @@ SIMPLE_JWT = {
 
 # social account settings
 
+SOCIALACCOUNT_ADAPTER = 'apps.users.social_adapter.VitalySocialAccountAdapter'
+
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
         'APP': {
@@ -326,3 +328,9 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Django é o único ponto de entrada público do módulo de IA.
+AI_SERVICE_URL = os.getenv('AI_SERVICE_URL', 'http://ia:8001')
+AI_INTERNAL_TOKEN = os.getenv('AI_INTERNAL_TOKEN', '')
+AI_REDIS_URL = os.getenv('AI_REDIS_URL', 'redis://redis:6379/2')
+AI_CONSENT_VERSION = 'ai-dev-v1'

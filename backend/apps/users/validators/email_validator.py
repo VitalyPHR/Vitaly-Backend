@@ -6,9 +6,5 @@ User = get_user_model()
 
 def validar_email(value):
     if User.objects.filter(email=value).exists():
-        raise serializers.ValidationError({
-            "email": (
-                "Já existe um usuário com este email"
-                )
-        })
+        raise serializers.ValidationError('Já existe um usuário com este e-mail.')
     return value

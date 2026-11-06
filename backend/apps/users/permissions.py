@@ -1,6 +1,7 @@
 from rest_framework import permissions
 from apps.users.models import UserRoles, ConsentType, ConsentRecord
 import hashlib
+import hmac
 import logging
 
 logger = logging.getLogger(__name__)
@@ -27,7 +28,7 @@ class FingerprintPermission(permissions.BasePermission):
         # Validação do fingerprint
         raw_fingerprint = request.COOKIES.get('vitaly_fingerprint')
         if not raw_fingerprint:
-            logger.warning(f"Fingerprint ausente para usuário {request.user.email}")
+            logger.warning("Fingerprint ausente")
             return False
 
         token = request.auth
@@ -36,16 +37,16 @@ class FingerprintPermission(permissions.BasePermission):
 
         try:
             fingerprint_hash_from_token = token.payload.get('fingerprint_hash')
-            if not fingerprint_hash_from_token:
-                logger.warning(f"Token sem fingerprint para usuário {request.user.email}")
+            if not isinstance(fingerprint_hash_from_token, str) or not fingerprint_hash_from_token:
+                logger.warning("Token sem fingerprint válido")
                 return False
             computed_hash = hashlib.sha256(raw_fingerprint.encode()).hexdigest()
-            if computed_hash != fingerprint_hash_from_token:
-                logger.warning(f"Fingerprint mismatch para usuário {request.user.email}")
+            if not hmac.compare_digest(computed_hash, fingerprint_hash_from_token):
+                logger.warning("Fingerprint incompatível com o token")
                 return False
             return True
-        except Exception as e:
-            logger.error(f"Erro ao validar fingerprint: {e}")
+        except (AttributeError, TypeError, ValueError):
+            logger.warning("Formato inválido na validação de fingerprint")
             return False
 
 class IsSelfOrAdmin(permissions.BasePermission):

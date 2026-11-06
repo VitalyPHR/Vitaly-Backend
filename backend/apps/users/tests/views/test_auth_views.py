@@ -112,6 +112,7 @@ class AuthFlowTest(TestCase):
         self.client.post(self.register_url, user_data1, format='json')
         response = self.client.post(self.register_url, user_data2, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data['email'], ['Já existe um usuário com este e-mail.'])
 
     @override_settings(
         MIDDLEWARE=[

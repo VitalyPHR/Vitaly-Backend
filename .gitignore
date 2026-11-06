@@ -274,3 +274,6 @@ redis.log
 celery_*.log
 
 # Dados
+# Artefatos locais de sessao e exportacao do repositorio
+/cookies.txt
+/repomix-output.xml

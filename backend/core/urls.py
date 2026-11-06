@@ -9,6 +9,7 @@ from apps.emergency.views import PublicEmergencyProfileView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/v1/ai/', include('apps.ai.urls')),
     
     # autenticação
     path('api/auth/', include('apps.users.urls')),
