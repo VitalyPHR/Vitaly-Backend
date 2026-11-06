@@ -44,6 +44,18 @@ cp .env.example .env
 
 ```
 
+> [!IMPORTANT]
+> Preencha `AI_INTERNAL_TOKEN` no `.env` com um token aleatório de pelo menos **32 caracteres** para usar o chat de IA, inclusive no modo `mock`. Esse token autentica a comunicação interna entre Django e FastAPI e é diferente da chave do provedor de IA.
+> Sem ele, o Compose permite iniciar os demais serviços, mas o serviço `ia` não conclui a inicialização e o chat fica indisponível.
+> Guarde o token apenas no `.env` local, sem compartilhá-lo ou incluí-lo em commits. Veja [a configuração do chat de IA](docs/AI_SETUP.md).
+
+Após preencher ou alterar o token, recrie os serviços que o utilizam e valide a integração sem exibir credenciais:
+
+```bash
+docker compose up -d --force-recreate backend ia celery_worker celery_beat
+docker compose exec backend python manage.py check_ai_setup
+```
+
 > [!WARNING]
 > O arquivo `.env` original jamais deve ir para um commit! O arquivo `.gitignore` já está configurado para protegê-lo.
 
