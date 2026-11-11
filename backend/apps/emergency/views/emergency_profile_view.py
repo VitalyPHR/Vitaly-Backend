@@ -17,6 +17,8 @@ from apps.emergency.cache import (
     key_token, key_profile,
     EMERGENCY_TOKEN_TTL, EMERGENCY_PROFILE_TTL,
 )
+from apps.sharing.models import AuditAction
+from common.services import log_audit_action
 
 
 def generate_unique_public_token() -> str:
@@ -41,6 +43,15 @@ class EmergencyProfileView(generics.RetrieveUpdateAPIView):
         if not HasProfileAccess().has_object_permission(self.request, self, profile):
             raise PermissionDenied("Você não tem permissão para acessar este perfil.")
         emergency_profile, _ = EmergencyProfile.objects.get_or_create(profile=profile)
+
+        log_audit_action(
+            acting_user=self.request.user,
+            profile=profile,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='EMERGENCY_PROFILE',
+            resource_id=emergency_profile.id,
+            request=self.request
+        )
         return emergency_profile
 
     def update(self, request, *args, **kwargs):
@@ -50,6 +61,15 @@ class EmergencyProfileView(generics.RetrieveUpdateAPIView):
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        log_audit_action(
+            acting_user=request.user,
+            profile=emergency_profile.profile,
+            action=AuditAction.EDICAO,
+            resource_type='EMERGENCY_PROFILE',
+            resource_id=emergency_profile.id,
+            request=request
+        )
         return Response(EmergencyProfileSerializer(emergency_profile).data)
     
     
@@ -87,6 +107,15 @@ class EmergencyProfileTokenView(APIView):
             'profile_name': profile.full_name,
         }
         cache.set(cache_key, data, timeout=EMERGENCY_TOKEN_TTL)
+
+        log_audit_action(
+            acting_user=request.user,
+            profile=profile,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='EMERGENCY_PROFILE',
+            resource_id=emergency_profile.id,
+            request=request
+        )
         return Response(data)  
 
     

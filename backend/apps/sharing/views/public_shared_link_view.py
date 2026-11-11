@@ -3,8 +3,9 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.utils import timezone
+from common.services import log_audit_action
 
-from apps.sharing.models import SharedLink, SharedLinkScope
+from apps.sharing.models import SharedLink, SharedLinkScope, AuditAction
 from apps.sharing.serializers import PublicSharedLinkEnvelopeSerializer
 from apps.sharing.services.sharing_services import consume_shared_link
 from apps.sharing.services.public_response_service import (
@@ -84,6 +85,15 @@ class PublicSharedLinkView(APIView):
                 {"detail": "O documento compartilhado não está mais disponível."},
                 status=status.HTTP_410_GONE,
             )
+        
+        log_audit_action(
+            acting_user=None,
+            profile=link.profile,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='SHARED_LINK',
+            resource_id=link.id,
+            request=request
+        )
 
         return Response({
             "link": PublicSharedLinkEnvelopeSerializer(link).data,

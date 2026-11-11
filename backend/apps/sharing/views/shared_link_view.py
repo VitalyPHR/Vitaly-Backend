@@ -7,7 +7,8 @@ from rest_framework.views import APIView
 from apps.users.models import Profile
 from apps.records.permissions import HasProfileAccess
 
-from apps.sharing.models import SharedLink, SharedLinkScope
+from apps.sharing.models import SharedLink, SharedLinkScope, AuditAction
+from common.services import log_audit_action
 from apps.sharing.serializers import (
     SharedLinkCreateSerializer,
     SharedLinkSerializer,
@@ -43,6 +44,15 @@ class SharedLinkListCreateView(generics.ListCreateAPIView):
             raise PermissionDenied("Você não tem permissão para acessar este perfil.")
 
         active_only = self.request.query_params.get('active_only', 'true').lower() == 'true'
+
+        log_audit_action(
+            acting_user=self.request.user,
+            profile=profile,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='SHARED_LINK_LIST',
+            resource_id=None,
+            request=self.request
+        )
         return get_profile_shared_links(profile, active_only=active_only)
 
     # ─── POST ──────────────────────────────────────────
@@ -64,6 +74,15 @@ class SharedLinkListCreateView(generics.ListCreateAPIView):
             resource_id=data.get('resource_id'),
             max_views=data.get('max_views'),
             ip_address=self._get_client_ip(request),
+        )
+
+        log_audit_action(
+            acting_user=request.user,
+            profile=profile,
+            action=AuditAction.CRIACAO,
+            resource_type='SHARED_LINK',
+            resource_id=link.id,
+            request=request
         )
 
         return Response(
@@ -120,6 +139,15 @@ class SharedLinkRevokeView(APIView):
             shared_link=link,
             revoked_by_user=request.user,
             ip_address=self._get_client_ip(request),
+        )
+
+        log_audit_action(
+            acting_user=request.user,
+            profile=link.profile,
+            action=AuditAction.REMOCAO,
+            resource_type='SHARED_LINK',
+            resource_id=link.id,
+            request=request
         )
 
         return Response(SharedLinkSerializer(link).data, status=status.HTTP_200_OK)

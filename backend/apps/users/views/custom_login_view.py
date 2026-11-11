@@ -9,6 +9,7 @@ from apps.users.models import UserDevice
 from apps.sharing.models import AccessAuditLog, AuditAction
 from common.services import log_audit_action
 import logging
+from apps.users.models import Profile
 
 logger = logging.getLogger(__name__)
 
@@ -97,12 +98,18 @@ class CustomLoginView(LoginView):
         )
 
         # Log de login
+        titular = (
+            Profile.objects
+            .filter(owner_user=user, profile_type='TITULAR')
+            .first()
+        )
         log_audit_action(
             acting_user=user,
-            action=AuditAction.VISUALIZACAO,
+            profile=titular,
+            action=AuditAction.LOGIN,
             resource_type='AUTH',
             resource_id=user.id,
-            request=request
+            request=request,
         )
 
         return response

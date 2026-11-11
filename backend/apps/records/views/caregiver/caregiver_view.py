@@ -15,6 +15,8 @@ from django.db import transaction
 from rest_framework.permissions import AllowAny
 from rest_framework.exceptions import NotFound
 from django.db.models import Q
+from common.services import log_audit_action
+from apps.sharing.models import AuditAction
 
 
 class CaregiverInviteView(generics.CreateAPIView):
@@ -37,6 +39,14 @@ class CaregiverInviteView(generics.CreateAPIView):
 
         # 4. Retorna a resposta usando o CaregiverLinkSerializer
         response_serializer = CaregiverLinkSerializer(link)
+        log_audit_action(
+            acting_user=request.user,
+            profile=profile,
+            action=AuditAction.CRIACAO,
+            resource_type='CAREGIVER_LINK',
+            resource_id=link.id,
+            request=request
+        )
         return Response(response_serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -88,6 +98,14 @@ class CaregiverAcceptView(generics.GenericAPIView):
         link.save()
         
         serializer = self.get_serializer(link)
+        log_audit_action(
+            acting_user=request.user,
+            profile=link.dependent_profile,
+            action=AuditAction.ACEITO,
+            resource_type='CAREGIVER_LINK',
+            resource_id=link.id,
+            request=request
+        )
         return Response(serializer.data)
 
 
@@ -113,6 +131,14 @@ class CaregiverRevokeView(generics.GenericAPIView):
         link.save()
         
         serializer = self.get_serializer(link)
+        log_audit_action(
+            acting_user=request.user,
+            profile=link.dependent_profile,
+            action=AuditAction.REMOCAO,
+            resource_type='CAREGIVER_LINK',
+            resource_id=link.id,
+            request=request
+        )
         return Response(serializer.data)
 
 
@@ -127,6 +153,15 @@ class CaregiverListView(generics.ListAPIView):
 
         if profile.owner_user != self.request.user:
             raise PermissionDenied("Você não é o responsável por este perfil.")
+        
+        log_audit_action(
+            acting_user=self.request.user,
+            profile=profile,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='CAREGIVER_LINK_LIST',
+            resource_id=None,
+            request=self.request
+        )
         # A permissão IsProfileOwner garante que o usuário é o owner do perfil
         return CaregiverLink.objects.filter(dependent_profile=profile)
     
@@ -151,7 +186,7 @@ class CaregiverInviteInfoView(generics.RetrieveAPIView):
         # Convite expirado
         if link.invite_expires_at and link.invite_expires_at < timezone.now():
             raise NotFound("Este convite expirou.")
-
+        
         return link
 
 
@@ -166,6 +201,14 @@ class MyInvitesView(generics.ListAPIView):
 
     def get_queryset(self):
         user = self.request.user
+        log_audit_action(
+            acting_user=user,
+            profile=None,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='CAREGIVER_INVITE_LIST',
+            resource_id=None,
+            request=self.request
+        )
         return (
             CaregiverLink.objects
             .filter(
@@ -184,6 +227,14 @@ class MyDependentsListView(generics.ListAPIView):
 
     def get_queryset(self):
         user = self.request.user
+        log_audit_action(
+            acting_user=user,
+            profile=None,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='CAREGIVER_DEPENDENT_LIST',
+            resource_id=None,
+            request=self.request
+        )
         return CaregiverLink.objects.filter(
             caregiver_user=user,
             status=StatusCaregiver.ATIVO

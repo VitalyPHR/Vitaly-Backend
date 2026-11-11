@@ -44,8 +44,12 @@ class AccessAuditLogListView(generics.ListAPIView):
                 .filter(Q(owner_user=user) | Q(linked_user=user))
                 .values_list('id', flat=True)
             )
+            # Inclui:
+            #   1. Logs vinculados a perfis do user
+            #   2. Logs sem perfil (LOGIN, LOGOUT, senha, etc.) do próprio user
             queryset = AccessAuditLog.objects.filter(
-                profile_id__in=list(owned_profile_ids)
+                Q(profile_id__in=list(owned_profile_ids))
+                | Q(profile__isnull=True, acting_user=user)
             )
 
         # ── Filtros opcionais ─────────────────────────────

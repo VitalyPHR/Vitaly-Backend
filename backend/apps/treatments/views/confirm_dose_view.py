@@ -6,6 +6,8 @@ from django.db import transaction
 from apps.treatments.models import Treatment, TreatmentSchedule, StatusTreatmentSchedules, StatusTreatments
 from apps.treatments.serializers import ConfirmDoseSerializer
 from apps.records.permissions import HasProfileAccess
+from common.services import log_audit_action
+from apps.sharing.models import AuditAction
 
 
 class ConfirmDoseView(generics.GenericAPIView):
@@ -121,4 +123,14 @@ class ConfirmDoseView(generics.GenericAPIView):
         response_data = response_serializer.data
         if low_stock_warning:
                 response_data['warning'] = low_stock_warning
+
+        
+        log_audit_action(
+            acting_user=request.user,
+            profile=profile,
+            action=AuditAction.CONFIRM_DOSE,
+            resource_type='TREATMENT_SCHEDULE',
+            resource_id=schedule.id,
+            request=request
+        )
         return Response(response_data, status=status.HTTP_200_OK)

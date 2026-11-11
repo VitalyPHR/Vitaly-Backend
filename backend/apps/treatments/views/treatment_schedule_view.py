@@ -9,6 +9,8 @@ from apps.treatments.serializers.treatment_schedule_serializer import (
     TreatmentScheduleSerializer,
 )
 from apps.records.permissions import HasProfileAccess
+from apps.sharing.models import AuditAction
+from common.services import log_audit_action
 
 
 class TreatmentScheduleListView(generics.ListAPIView):
@@ -41,6 +43,8 @@ class TreatmentScheduleListView(generics.ListAPIView):
 
         treatment_id = params.get('treatment_id')
         profile_id = params.get('profile_id')
+
+        
 
         # ── Base ────────────────────────────────────────────
         qs = (
@@ -82,6 +86,15 @@ class TreatmentScheduleListView(generics.ListAPIView):
         else:
             # Sem filtro → tudo dos tratamentos do próprio user
             qs = qs.filter(treatment__profile__owner_user=user)
+
+        log_audit_action(
+            acting_user=user,
+            profile=None,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='TREATMENT_SCHEDULE_LIST',
+            resource_id=None,
+            request=self.request
+        )
 
         # ── Status ──────────────────────────────────────────
         status_param = params.get('status')
