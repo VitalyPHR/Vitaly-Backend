@@ -11,6 +11,8 @@ from apps.records.permissions import HasProfileAccess
 from apps.users.models import Profile
 from rest_framework.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
+from apps.sharing.models import AuditAction
+from common.services import log_audit_action
 
 class MedicalDocumentUploadView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -46,6 +48,15 @@ class MedicalDocumentUploadView(APIView):
                     file=compressed_file,
                     content_hash=content_hash
                 )
+
+            log_audit_action(
+                acting_user=request.user,
+                profile=profile,
+                action=AuditAction.CRIACAO,
+                resource_type='MEDICAL_DOCUMENT',
+                resource_id=document.id,
+                request=request
+            )
             return Response(MedicalDocumentUploadSerializer(document).data, status=status.HTTP_201_CREATED)
 
         except IntegrityError:
@@ -67,7 +78,25 @@ class DocumentListView(generics.ListAPIView):
             # Verifica permissão explicitamente
             if not HasProfileAccess().has_object_permission(self.request, self, profile):
                 raise PermissionDenied("Você não tem permissão para acessar este perfil.")
+
+            log_audit_action(
+                acting_user=self.request.user,
+                profile=profile,
+                action=AuditAction.VISUALIZACAO,
+                resource_type='MEDICAL_DOCUMENT',
+                resource_id=None,  # Não é um recurso específico, é uma listagem
+                request=self.request
+            )
             return MedicalDocument.objects.filter(profile=profile)
+
+        log_audit_action(
+            acting_user=self.request.user,
+            profile=None,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='MEDICAL_DOCUMENT',
+            resource_id=None,  # Não é um recurso específico, é uma listagem
+            request=self.request
+        )
         return MedicalDocument.objects.filter(profile__owner_user=self.request.user)
 
 
@@ -76,3 +105,15 @@ class DocumentDetailView(generics.RetrieveDestroyAPIView):
     permission_classes = [permissions.IsAuthenticated, HasProfileAccess]
     queryset = MedicalDocument.objects.all()
     lookup_field = 'id'
+
+    def get(self, request, *args, **kwargs):
+        document = self.get_object()
+        log_audit_action(
+            acting_user=request.user,
+            profile=document.profile,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='MEDICAL_DOCUMENT',
+            resource_id=document.id,
+            request=request
+        )
+        return super().get(request, *args, **kwargs)

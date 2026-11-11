@@ -289,6 +289,7 @@ class CustomSocialLoginView(APIView):
             # ============================================================
             log_audit_action(
                 acting_user=authenticated_user,
+                profile=authenticated_user.profile if hasattr(authenticated_user, 'profile') else None,
                 action=AuditAction.LOGIN,
                 resource_type='AUTH',
                 resource_id=authenticated_user.id,

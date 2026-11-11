@@ -10,6 +10,8 @@ from rest_framework.views import APIView
 from apps.emergency.models import EmergencyProfile
 from apps.emergency.serializers import EmergencyProfilePublicSerializer
 from apps.emergency.cache import key_public_profile, EMERGENCY_PUBLIC_TTL
+from apps.sharing.models import AuditAction
+from common.services import log_audit_action
 
 
 def _compute_etag(emergency_profile) -> str:
@@ -91,4 +93,13 @@ class PublicEmergencyProfileView(APIView):
             )
         # Cache-Control: cliente pode cachear por 5min, CDN por 15min
         response['Cache-Control'] = 'public, max-age=300, s-maxage=900, must-revalidate'
+
+        log_audit_action(
+            acting_user=None,
+            profile=emergency_profile.profile,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='EMERGENCY_PROFILE_PUBLIC',
+            resource_id=emergency_profile.id,
+            request=request
+        )
         return response

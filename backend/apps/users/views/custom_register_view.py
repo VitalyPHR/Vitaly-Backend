@@ -20,15 +20,6 @@ class CustomRegisterView(RegisterView):
         
         user = serializer.save(request)
 
-        # Após salvar, o usuário está criado, podemos logar
-        log_audit_action(
-            acting_user=user,  # usa o user retornado
-            action=AuditAction.CRIACAO,
-            resource_type='USER',
-            resource_id=user.id,
-            request=request
-        )
-
         # Busca o perfil titular
         profile = user.owned_profiles.filter(profile_type='TITULAR').first()
         profile_data = None
@@ -48,6 +39,15 @@ class CustomRegisterView(RegisterView):
             'created_at': user.created_at,
             'profile': profile_data,
         }
+
+        log_audit_action(
+            acting_user=user,  # usa o user retornado
+            profile=profile,
+            action=AuditAction.CRIACAO,
+            resource_type='USER',
+            resource_id=user.id,
+            request=request
+        )
 
         # Retorna 201 com os dados
         return Response(user_data, status=status.HTTP_201_CREATED)

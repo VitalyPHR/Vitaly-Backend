@@ -7,6 +7,8 @@ from apps.records.models import VaccinationRecord
 from apps.records.serializers import VaccinationRecordSerializer
 from apps.records.permissions import HasProfileAccess
 from apps.users.models import Profile
+from apps.sharing.models import AuditAction
+from common.services import log_audit_action
 
 
 class VaccinationListCreateView(generics.ListCreateAPIView):
@@ -48,11 +50,28 @@ class VaccinationListCreateView(generics.ListCreateAPIView):
                 limit_date = today + timezone.timedelta(days=int(days))
                 queryset = queryset.filter(next_dose_due_at__lte=limit_date)
 
+        log_audit_action(
+            acting_user=self.request.user,
+            profile=profile if profile_id else None,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='VACCINATION_RECORD',
+            resource_id=None,  # Não é um recurso específico, é uma listagem
+            request=self.request
+        )
+
         return queryset
 
 
     def perform_create(self, serializer):
         profile = serializer.validated_data.get('profile')
+        log_audit_action(
+            acting_user=self.request.user,
+            profile=profile,
+            action=AuditAction.CRIACAO,
+            resource_type='VACCINATION_RECORD',
+            resource_id=None,  # Será preenchido após a criação
+            request=self.request
+        )
         if not HasProfileAccess().has_object_permission(self.request, self, profile):
             raise PermissionDenied("Você não tem permissão para adicionar vacinas a este perfil.")
         serializer.save()
@@ -68,6 +87,14 @@ class VaccinationDetailView(generics.RetrieveUpdateDestroyAPIView):
     lookup_field = 'id'
 
     def perform_destroy(self, instance):
+        log_audit_action(
+            acting_user=self.request.user,
+            profile=instance.profile,
+            action=AuditAction.EXCLUSAO,
+            resource_type='VACCINATION_RECORD',
+            resource_id=instance.id,
+            request=self.request
+        )
         # Se quiser permitir soft delete, herdar de SoftDeleteModel; senão, pode deletar fisicamente
         # Mas como não temos soft delete em VaccinationRecord, faremos delete normal.
         instance.delete()
