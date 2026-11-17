@@ -10,6 +10,7 @@ from apps.treatments.serializers.treatment_schedule_serializer import (
 )
 from apps.records.permissions import HasProfileAccess
 from apps.sharing.models import AuditAction
+from apps.treatments.pagination import CatalogPagination
 from common.services import log_audit_action
 
 
@@ -36,6 +37,7 @@ class TreatmentScheduleListView(generics.ListAPIView):
     """
     serializer_class = TreatmentScheduleSerializer
     permission_classes = [permissions.IsAuthenticated, HasProfileAccess]
+    pagination_class = CatalogPagination
 
     def get_queryset(self):
         user = self.request.user
