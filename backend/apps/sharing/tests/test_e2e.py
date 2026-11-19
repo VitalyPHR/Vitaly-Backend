@@ -18,6 +18,7 @@ from rest_framework.test import APIClient
 
 from apps.users.models import User, Profile, ProfileTypes, GenderBiologic
 from apps.records.models import (
+    Allergy,
     MedicalDocument,
     DocumentTypes,
     CaregiverLink,
@@ -58,9 +59,9 @@ class SharedLinkE2ETest(TestCase):
             profile=self.profile,
             public_token='emerg_owner_token',
             blood_type='O+',
-            allergies_list='Dipirona',
             chronic_conditions_list='Hipertensão',
         )
+        Allergy.objects.create(profile=self.profile, allergen_name='Dipirona')
         EmergencyContact.objects.create(
             profile=self.profile,
             contact_name='Maria (mãe)',

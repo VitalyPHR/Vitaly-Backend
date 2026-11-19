@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 from django.core.management.base import BaseCommand, CommandError
+from django.core.management import call_command
 from django.db import transaction
 
 from apps.treatments.models import MedicationsCatalog, normalize_principle
@@ -247,6 +248,7 @@ class Command(BaseCommand):
             )
 
             total_depois = MedicationsCatalog.objects.count()
+            call_command('sync_allergens', stdout=self.stdout)
 
         criados = total_depois - total_antes
         ignorados = len(objs) - criados

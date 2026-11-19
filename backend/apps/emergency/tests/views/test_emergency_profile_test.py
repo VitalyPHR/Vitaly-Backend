@@ -40,6 +40,7 @@ class EmergencyProfileTest(TestCase):
         response = self.client.patch(self.url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['blood_type'], 'O+')
+        self.assertIsNone(response.data['allergies_list'])
 
     def test_create_contact(self):
         """Testa criação de contato de emergência."""

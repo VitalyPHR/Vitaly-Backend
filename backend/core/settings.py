@@ -257,11 +257,8 @@ SIMPLE_JWT = {
 
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
-        'APP': {
-            'client_id': os.getenv('GOOGLE_CLIENT_ID', ''),
-            'secret': os.getenv('GOOGLE_CLIENT_SECRET', ''),
-            'key': '',
-        },
+        # Configure credentials through SocialApp in Django Admin only.
+        # Adding APP here as well creates two apps and breaks allauth resolution.
         'SCOPE': [
             'profile',
             'email',

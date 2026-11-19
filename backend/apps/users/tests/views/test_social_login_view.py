@@ -2,7 +2,8 @@
 
 import json
 from unittest.mock import patch, MagicMock
-from django.test import TestCase
+from django.test import TestCase, RequestFactory
+from allauth.socialaccount.adapter import get_adapter
 from django.contrib.auth import get_user_model
 from django.contrib.sites.models import Site
 from rest_framework.test import APIClient
@@ -28,6 +29,11 @@ class SocialLoginViewTest(TestCase):
             secret='test_secret',
         )
         self.social_app.sites.add(self.site)
+
+    def test_google_app_resolves_to_admin_configuration(self):
+        request = RequestFactory().post(self.url)
+        app = get_adapter(request).get_app(request, provider='google')
+        self.assertEqual(app.pk, self.social_app.pk)
 
     @patch('allauth.socialaccount.providers.google.views.GoogleOAuth2Adapter.complete_login')
     def test_login_success_with_mock(self, mock_complete_login):

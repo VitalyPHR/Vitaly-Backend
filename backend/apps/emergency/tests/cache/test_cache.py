@@ -33,7 +33,6 @@ class EmergencyCacheTest(TestCase):
             profile=self.profile,
             public_token='tok_cache_123',
             blood_type='O+',
-            allergies_list='Dipirona',
         )
 
     def test_public_endpoint_caches_response(self):

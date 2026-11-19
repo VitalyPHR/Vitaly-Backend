@@ -74,7 +74,6 @@ class EmergencyTokenQRCodeTest(TestCase):
             profile=self.profile,
             public_token='tok_publico_abc',
             blood_type='O+',
-            allergies_list='Dipirona',
             chronic_conditions_list='Hipertensão'
         )
         EmergencyContact.objects.create(
@@ -82,6 +81,9 @@ class EmergencyTokenQRCodeTest(TestCase):
             contact_name='Maria',
             phone_number='+5511999999999'
         )
+
+        from apps.records.models import Allergy
+        Allergy.objects.create(profile=self.profile, allergen_name='Dipirona')
 
         # Remove autenticação
         self.client.force_authenticate(user=None)

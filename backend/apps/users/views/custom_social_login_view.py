@@ -182,7 +182,7 @@ class CustomSocialLoginView(APIView):
                     request, social_app, social_token, response=extra_response_data
                 )
             except Exception as adapter_error:
-                logger.warning(f"Falha ao validar token com o provider {provider}: {adapter_error}")
+                logger.warning("Falha ao validar token com o provider %s (%s)", provider, type(adapter_error).__name__)
                 return Response(
                     {'detail': 'Falha na autenticação social (Token inválido ou expirado)'},
                     status=status.HTTP_400_BAD_REQUEST

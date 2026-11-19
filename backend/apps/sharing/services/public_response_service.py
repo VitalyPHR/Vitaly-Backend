@@ -8,11 +8,11 @@ de dados que será embutido no campo `data` da resposta pública.
 from django.utils import timezone
 
 from apps.emergency.serializers import EmergencyProfilePublicSerializer
+from apps.records.selectors.allergy_selectors import get_profile_allergies
 from apps.records.models import (
     MedicalDocument,
     VaccinationRecord,
     LabResult,
-    Allergy,
 )
 
 
@@ -116,10 +116,10 @@ def _build_documents_block(profile, limit=5):
 
 def _build_allergies_block(profile):
     """Alergias estruturadas (complementa o bloco crítico)."""
-    qs = Allergy.objects.filter(profile=profile).order_by('allergen_name')
+    qs = get_profile_allergies(profile).select_related('allergen')
     return [
         {
-            'allergen_name': a.allergen_name,
+            'allergen_name': a.display_name,
             'severity': a.severity,
             'reaction_notes': a.reaction_notes,
         }
