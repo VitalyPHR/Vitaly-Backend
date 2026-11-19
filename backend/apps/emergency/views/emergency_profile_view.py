@@ -13,6 +13,7 @@ from apps.emergency.serializers import (
 )
 from apps.records.permissions import HasProfileAccess
 from django.core.cache import cache
+from django.conf import settings
 from apps.emergency.cache import (
     key_token, key_profile,
     EMERGENCY_TOKEN_TTL, EMERGENCY_PROFILE_TTL,
@@ -144,8 +145,8 @@ class EmergencyProfileQRCodeView(APIView):
 
         # Monta a URL pública que o socorrista vai acessar
         # Ajuste o domínio conforme o ambiente (produção: https://vitaly.com)
-        frontend_url = request.query_params.get('frontend_url', 'https://localhost')
-        public_url = f"{frontend_url}/api/public/emergency/{emergency_profile.public_token}"
+        frontend_url = settings.SHARING_BASE_URL
+        public_url = f"{frontend_url}/emergency/public/{emergency_profile.public_token}"
 
         # Gera a imagem do QR Code
         qr = qrcode.QRCode(
