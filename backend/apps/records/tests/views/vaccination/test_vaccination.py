@@ -58,7 +58,7 @@ class VaccinationTest(TestCase):
         )
         response = self.client.get(self.list_url + f'?profile_id={self.profile.id}')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data['count'], 1)
 
     def test_update_vaccination(self):
         vac = VaccinationRecord.objects.create(
@@ -96,8 +96,8 @@ class VaccinationTest(TestCase):
         )
         response = self.client.get(self.list_url + f'?profile_id={self.profile.id}')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['days_until_next_dose'], 1)  # amanhã = 1 dia
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(response.data['results'][0]['days_until_next_dose'], 1)  # amanhã = 1 dia
 
         # Cria vacina com próxima dose já passada
         vac2 = VaccinationRecord.objects.create(
@@ -107,10 +107,10 @@ class VaccinationTest(TestCase):
             next_dose_due_at=self.yesterday
         )
         response = self.client.get(self.list_url + f'?profile_id={self.profile.id}')
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(response.data['count'], 2)
         # O campo deve ser -1 para a vacina com dose vencida (ontem)
         # Ordenação por data, então pega a última
-        for item in response.data:
+        for item in response.data['results']:
             if item['vaccine_name'] == 'Febre Amarela':
                 self.assertEqual(item['days_until_next_dose'], -1)
 
@@ -122,8 +122,8 @@ class VaccinationTest(TestCase):
             next_dose_due_at=None
         )
         response = self.client.get(self.list_url + f'?profile_id={self.profile.id}')
-        self.assertEqual(len(response.data), 3)
-        for item in response.data:
+        self.assertEqual(response.data['count'], 3)
+        for item in response.data['results']:
             if item['vaccine_name'] == 'Hepatite B':
                 self.assertIsNone(item['days_until_next_dose'])
 
@@ -154,16 +154,16 @@ class VaccinationTest(TestCase):
 
         # Sem filtro: retorna todas
         response = self.client.get(self.list_url + f'?profile_id={self.profile.id}')
-        self.assertEqual(len(response.data), 3)
+        self.assertEqual(response.data['count'], 3)
 
         # Com filtro upcoming=true: retorna apenas Vacina B
         response = self.client.get(
             self.list_url + f'?profile_id={self.profile.id}&upcoming=true'
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['vaccine_name'], 'Vacina B')
-        self.assertEqual(response.data[0]['days_until_next_dose'], 1)
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(response.data['results'][0]['vaccine_name'], 'Vacina B')
+        self.assertEqual(response.data['results'][0]['days_until_next_dose'], 1)
 
     def test_upcoming_filter_with_days(self):
         """Verifica se o parâmetro days limita a busca de próximas doses."""
@@ -186,17 +186,17 @@ class VaccinationTest(TestCase):
             self.list_url + f'?profile_id={self.profile.id}&upcoming=true&days=30'
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['vaccine_name'], 'Vacina D')
-        self.assertEqual(response.data[0]['days_until_next_dose'], 10)
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(response.data['results'][0]['vaccine_name'], 'Vacina D')
+        self.assertEqual(response.data['results'][0]['days_until_next_dose'], 10)
 
         # Filtro com upcoming=true e days=60: deve retornar Vacina D e E
         response = self.client.get(
             self.list_url + f'?profile_id={self.profile.id}&upcoming=true&days=60'
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 2)
-        nomes = sorted([item['vaccine_name'] for item in response.data])
+        self.assertEqual(response.data['count'], 2)
+        nomes = sorted([item['vaccine_name'] for item in response.data['results']])
         self.assertEqual(nomes, ['Vacina D', 'Vacina E'])
 
     # ============================================================
@@ -267,10 +267,10 @@ class VaccinationTest(TestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         # Deve retornar apenas Vacina 2 (hoje) e Vacina 3 (amanhã)
-        self.assertEqual(len(response.data), 2)
-        nomes = [item['vaccine_name'] for item in response.data]
+        self.assertEqual(response.data['count'], 2)
+        nomes = [item['vaccine_name'] for item in response.data['results']]
         self.assertIn('Vacina 2 (hoje)', nomes)
         self.assertIn('Vacina 3 (amanhã)', nomes)
         # days_until_next_dose deve ser calculado
-        for item in response.data:
+        for item in response.data['results']:
             self.assertIsNotNone(item['days_until_next_dose'])

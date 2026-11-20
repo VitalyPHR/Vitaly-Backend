@@ -15,27 +15,22 @@ from apps.treatments.models import (
 def _create_fixture_xlsx(path: Path):
     """
     Cria um xlsx mínimo com a mesma estrutura do PMC da ANVISA:
-    - 41 linhas de "documentação" (serão puladas)
-    - Linha 42: cabeçalho real com as colunas
-    - Linha 43+: dados de teste
+    - Aba "Lista PMC" com cabeçalho na primeira linha
+    - Linha 2+: dados de teste
     """
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = 'PMC'
+    ws.title = 'Lista PMC'
 
-    # 41 linhas de documentação (conteúdo qualquer)
-    for i in range(41):
-        ws.cell(row=i + 1, column=1, value=f"Linha institucional {i + 1}")
-
-    # Linha 42: cabeçalho
+    # A planilha atual contém o cabeçalho na primeira linha desta aba.
     headers = [
         'SUBSTÂNCIA', 'LABORATÓRIO', 'REGISTRO', 'PRODUTO',
         'APRESENTAÇÃO', 'CLASSE TERAPÊUTICA', 'TIPO DE PRODUTO (STATUS DO PRODUTO)', 'TARJA',
     ]
     for col_idx, header in enumerate(headers, start=1):
-        ws.cell(row=42, column=col_idx, value=header)
+        ws.cell(row=1, column=col_idx, value=header)
 
-    # Linha 43+: dados de teste
+    # Linha 2+: dados de teste
     rows = [
         # Ibuprofeno (sem tarja)
         ['Ibuprofeno', 'Laboratório A', '1234567890001',
@@ -98,7 +93,7 @@ def _create_fixture_xlsx(path: Path):
         'Paracetamol 750mg', 'Comprimido',
         'Analgésico', 'Genérico', 'Tarja Sem Tarja'],
     ]
-    for row_idx, row in enumerate(rows, start=43):
+    for row_idx, row in enumerate(rows, start=2):
         for col_idx, value in enumerate(row, start=1):
             ws.cell(row=row_idx, column=col_idx, value=value)
 
