@@ -1,7 +1,7 @@
 from unittest import TestCase
 from unittest.mock import patch
 
-from apps.records.services.allergen_terminology import ingredient_classes
+from apps.records.services.allergen_terminology import ingredient_classes, TerminologyUnavailable
 
 
 class TerminologyTest(TestCase):
@@ -30,3 +30,14 @@ class TerminologyTest(TestCase):
     def test_public_api_does_not_accept_a_branded_product_as_an_ingredient(self, get):
         get.side_effect = [{"idGroup": {"rxnormId": ["7"]}}, {"properties": {"tty": "SBD"}}]
         self.assertIsNone(ingredient_classes("test", None))
+
+    @patch("apps.records.services.allergen_terminology._get")
+    def test_public_rxnorm_fallback_when_umls_crosswalk_is_unavailable(self, get):
+        get.side_effect = [
+            {"result": {"results": [{"ui": "C0002645"}]}},
+            TerminologyUnavailable(),
+            {"idGroup": {"rxnormId": ["723"]}},
+            {"properties": {"tty": "IN"}},
+            {"rxclassDrugInfoList": {}},
+        ]
+        self.assertEqual(ingredient_classes("amoxicillin", "test-key"), (None, "723", {}))

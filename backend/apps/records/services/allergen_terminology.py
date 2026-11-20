@@ -37,13 +37,17 @@ def ingredient_classes(term, api_key):
                 return None
             cui = next(iter(cuis), None)
             if cui:
-                data = _get('https://uts-ws.nlm.nih.gov/rest/search/current',
-                            string=cui, sabs='RXNORM', returnIdType='code', apiKey=api_key)
-                codes = {r['ui'] for r in data['result']['results']
-                         if r.get('rootSource') == 'RXNORM' and re.fullmatch(r'\d+', r['ui'])}
-                if len(codes) != 1:
-                    return None
-                rx = codes.pop()
+                try:
+                    data = _get('https://uts-ws.nlm.nih.gov/rest/search/current',
+                                string=cui, sabs='RXNORM', returnIdType='code', apiKey=api_key)
+                except TerminologyUnavailable:
+                    cui = None  # Keep using RxNorm if the UTS crosswalk is unavailable.
+                else:
+                    codes = {r['ui'] for r in data['result']['results']
+                             if r.get('rootSource') == 'RXNORM' and re.fullmatch(r'\d+', r['ui'])}
+                    if len(codes) != 1:
+                        return None
+                    rx = codes.pop()
 
     root = 'https://rxnav.nlm.nih.gov/REST'
     if rx is None:

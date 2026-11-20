@@ -56,8 +56,14 @@ class EmergencyOfflineTest(TestCase):
         self.assertEqual(r2.data['allergies_list'], 'Amendoim')
         self.assertNotEqual(etag1, r2['ETag'])
         with self.captureOnCommitCallbacks(execute=True):
+            allergy.allergen_name = 'Dipirona'
+            allergy.save(update_fields=['allergen_name'])
+        edited = self.client.get(self.url, HTTP_IF_NONE_MATCH=r2['ETag'])
+        self.assertEqual(edited.status_code, 200)
+        self.assertEqual(edited.data['allergies_list'], 'Dipirona')
+        with self.captureOnCommitCallbacks(execute=True):
             allergy.delete()
-        r3 = self.client.get(self.url, HTTP_IF_NONE_MATCH=r2['ETag'])
+        r3 = self.client.get(self.url, HTTP_IF_NONE_MATCH=edited['ETag'])
         self.assertEqual(r3.status_code, 200)
         self.assertIsNone(r3.data['allergies_list'])
 

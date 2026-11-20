@@ -26,6 +26,13 @@ class AllergySerializer(serializers.ModelSerializer):
             attrs['allergen_name'] = concept.name
         elif not record or ('allergen' in attrs and not concept and record.allergen_id):
             raise serializers.ValidationError({'allergen_name': 'Informe o nome para Outro.'})
+        profile = attrs.get('profile', record.profile if record else None)
+        if profile and concept:
+            existing = Allergy.objects.filter(profile=profile, allergen=concept)
+            if record:
+                existing = existing.exclude(pk=record.pk)
+            if existing.exists():
+                raise serializers.ValidationError({'allergen': 'Esta alergia já está cadastrada neste perfil.'})
         return attrs
 
     def save(self, **kwargs):
@@ -33,6 +40,9 @@ class AllergySerializer(serializers.ModelSerializer):
             with transaction.atomic():
                 return super().save(**kwargs)
         except IntegrityError as exc:
-            if getattr(getattr(exc.__cause__, 'diag', None), 'constraint_name', None) == 'unique_active_profile_allergen':
+            concept = self.validated_data.get('allergen', self.instance.allergen if self.instance else None)
+            profile = self.validated_data.get('profile', self.instance.profile if self.instance else None)
+            if (getattr(getattr(exc.__cause__, 'diag', None), 'constraint_name', None) == 'unique_active_profile_allergen'
+                    or (concept and profile and Allergy.objects.filter(profile=profile, allergen=concept).exists())):
                 raise serializers.ValidationError({'allergen': 'Esta alergia já está cadastrada neste perfil.'}) from exc
             raise

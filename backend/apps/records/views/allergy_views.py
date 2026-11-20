@@ -59,7 +59,11 @@ class AllergyMedications(generics.GenericAPIView):
         sources = {}
         ingredients = MedicationIngredient.objects.none()
         if concept and concept.kind == Allergen.Kind.CLASS:
-            sources = dict(AllergenMembership.objects.filter(group=concept).values_list('substance_id', 'source'))
+            # ATC classifies medicines therapeutically; it does not establish
+            # that an allergy to a class applies to every member.
+            sources = dict(AllergenMembership.objects.filter(
+                group=concept, source__startswith='CLINICAL:'
+            ).values_list('substance_id', 'source'))
             ingredients = MedicationIngredient.objects.filter(substance_id__in=sources)
         elif concept:
             ingredients = MedicationIngredient.objects.filter(substance=concept)
@@ -72,11 +76,16 @@ class AllergyMedications(generics.GenericAPIView):
         for med in self.paginate_queryset(meds):
             links = med.matching_ingredients
             evidence = [value for link in links for value in (link.source, sources.get(link.substance_id)) if value]
+            reason = ('O ingrediente pertence à classe relatada, conforme a fonte indicada.'
+                      if concept.kind == Allergen.Kind.CLASS else
+                      'O medicamento contém a substância à qual você relatou alergia.')
             results.append({'id': med.pk, 'commercial_name': med.commercial_name,
                             'active_principle': med.active_principle,
                             'matched_substance': ', '.join(link.substance.name for link in links),
+                            'reason': reason,
                             'source': ' · '.join(dict.fromkeys(evidence))})
         response = self.get_paginated_response(results)
-        response.data.update(coverage='partial' if concept else 'unidentified',
-                             source='Catálogo de medicamentos do Vitaly' if concept else None)
+        evaluable = concept and (concept.kind == Allergen.Kind.SUBSTANCE or bool(sources))
+        response.data.update(coverage='partial' if evaluable else 'unidentified',
+                             source='Catálogo de medicamentos do Vitaly' if evaluable else None)
         return response
