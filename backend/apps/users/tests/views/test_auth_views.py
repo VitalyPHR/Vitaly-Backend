@@ -8,6 +8,7 @@ from rest_framework.test import APIClient, APIRequestFactory
 from rest_framework import status
 
 from apps.users.models import UserDevice
+from apps.users.serializers import UserDetailSerializer
 from apps.sharing.models import AccessAuditLog, AuditAction
 
 User = get_user_model()
@@ -239,14 +240,22 @@ class AuthFlowTest(TestCase):
         user_data = self.get_user_data()
         self.client.post(self.register_url, user_data, format='json')
         login_data = {'email': user_data['email'], 'password': 'senhaForte123456'}
-        login_resp = self.client.post(self.login_url, login_data, format='json')
-        self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
+        for secure in (False, True):
+            with self.subTest(secure=secure):
+                self.client.cookies.clear()
+                login_resp = self.client.post(self.login_url, login_data, format='json', secure=secure)
+                self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
 
-        refresh_resp = self.client.post(self.refresh_url, {}, format='json')
-        self.assertEqual(refresh_resp.status_code, status.HTTP_200_OK)
-        new_access = refresh_resp.cookies.get('vitaly_access')
-        self.assertIsNotNone(new_access)
-        self.assertNotEqual(new_access.value, login_resp.cookies.get('vitaly_access').value)
+                refresh_resp = self.client.post(self.refresh_url, {}, format='json', secure=secure)
+                self.assertEqual(refresh_resp.status_code, status.HTTP_200_OK)
+                self.assertNotIn('vitaly_fingerprint', refresh_resp.cookies)
+                for name in ('vitaly_access', 'vitaly_refresh'):
+                    cookie = refresh_resp.cookies[name]
+                    self.assertNotEqual(cookie.value, login_resp.cookies[name].value)
+                    self.assertEqual(bool(cookie['secure']), secure)
+                    self.assertTrue(cookie['httponly'])
+                    self.assertEqual(cookie['samesite'], login_resp.cookies[name]['samesite'])
+                    self.assertEqual(cookie['path'], login_resp.cookies[name]['path'])
 
     def test_refresh_without_token(self):
         """Testa refresh sem token (cookie ausente)"""
@@ -276,9 +285,28 @@ class AuthFlowTest(TestCase):
 
         logout_resp = self.client.post(self.logout_url, {}, format='json')
         self.assertEqual(logout_resp.status_code, status.HTTP_200_OK)
+        for name in ('vitaly_access', 'vitaly_refresh', 'vitaly_fingerprint'):
+            cookie = logout_resp.cookies[name]
+            self.assertEqual(cookie['max-age'], 0)
+            self.assertEqual(cookie['path'], login_resp.cookies[name]['path'])
 
         refresh_resp = self.client.post(self.refresh_url, {}, format='json')
         self.assertEqual(refresh_resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_user_details_protect_identity_fields(self):
+        user = User.objects.create_user(email=self.get_unique_email())
+        self.client.force_authenticate(user=user)
+
+        serializer = UserDetailSerializer()
+        self.assertTrue(serializer.fields['email'].read_only)
+        self.assertTrue(serializer.fields['role'].read_only)
+
+        response = self.client.get('/api/auth/user/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(response.data['email'], user.email)
+        self.assertEqual(response.data['role'], 'USUARIO_PRINCIPAL')
+        self.assertTrue(response.data['profile_setup_required'])
+        self.assertFalse(response.data['has_usable_password'])
 
     @override_settings(
         MIDDLEWARE=[

@@ -231,6 +231,7 @@ REST_AUTH = {
     'JWT_SERIALIZER': 'apps.users.serializers.CustomTokenObtainPairSerializer',
     'USER_DETAILS_SERIALIZER': 'apps.users.serializers.UserDetailSerializer',
     'REGISTER_SERIALIZER': 'apps.users.serializers.CustomRegisterSerializer',
+    'PASSWORD_CHANGE_SERIALIZER': 'apps.users.serializers.CustomPasswordChangeSerializer',
     'JWT_AUTH_COOKIE': 'vitaly_access',          # Nome do cookie de Access Token
     'JWT_AUTH_REFRESH_COOKIE': 'vitaly_refresh', # Nome do cookie de Refresh Token
     'JWT_AUTH_HTTPONLY': True,                   # Impede leitura via JS (Segurança)
@@ -238,10 +239,6 @@ REST_AUTH = {
     'JWT_AUTH_SECURE': not DEBUG,                # True em produção (HTTPS), False localmente
     'SESSION_LOGIN': False,                      # Desativa login por sessão comum do Django
     'TOKEN_MODEL': None,
-}
-
-REST_AUTH_SERIALIZERS = {
-    'PASSWORD_CHANGE_SERIALIZER': 'apps.users.serializers.CustomPasswordChangeSerializer',
 }
 
 JWT_AUTH_COOKIE_PATH = '/api'
@@ -255,10 +252,12 @@ SIMPLE_JWT = {
 
 # social account settings
 
+SOCIALACCOUNT_ADAPTER = 'apps.users.social_adapter.VitalySocialAccountAdapter'
+google_client_id = os.getenv('GOOGLE_CLIENT_ID', '')
+google_client_secret = os.getenv('GOOGLE_CLIENT_SECRET', '')
+
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
-        # Configure credentials through SocialApp in Django Admin only.
-        # Adding APP here as well creates two apps and breaks allauth resolution.
         'SCOPE': [
             'profile',
             'email',
@@ -298,6 +297,12 @@ ACCOUNT_USERNAME_REQUIRED = False
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 
 # Como você está usando API + JWT, não queremos verificar email via template padrão do Django
+if google_client_id and google_client_secret:
+    SOCIALACCOUNT_PROVIDERS['google']['APP'] = {
+        'client_id': google_client_id,
+        'secret': google_client_secret,
+    }
+
 SOCIALACCOUNT_EMAIL_VERIFICATION = 'none' 
 ACCOUNT_EMAIL_VERIFICATION = 'none'
 

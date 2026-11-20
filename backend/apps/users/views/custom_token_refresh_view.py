@@ -7,6 +7,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from django.contrib.auth import get_user_model
 from apps.users.models import UserDevice
+from apps.users.session_cookies import set_session_cookies
 from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
 
 logger = logging.getLogger(__name__)
@@ -78,27 +79,7 @@ class CustomTokenRefreshView(TokenRefreshView):
 
         # 7. Construir resposta (sem dados no corpo)
         response = Response(status=status.HTTP_200_OK)
-        secure = not request.is_secure()
-
-        if access_token_str:
-            response.set_cookie(
-                'vitaly_access',
-                access_token_str,
-                httponly=True,
-                secure=secure,
-                samesite='Lax',
-                path='/api'
-            )
-
-        if refresh_token_new:
-            response.set_cookie(
-                'vitaly_refresh',
-                refresh_token_new,
-                httponly=True,
-                secure=secure,
-                samesite='Lax',
-                path='/api'
-            )
+        set_session_cookies(response, request, access_token=access_token_str, refresh_token=refresh_token_new)
 
         # Cookie fingerprint permanece o mesmo
         return response
