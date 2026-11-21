@@ -47,13 +47,6 @@ class MedicalDocument(SoftDeleteModel):
 
     class Meta:
         db_table = 'medical_documents'
-        constraints = [
-            models.UniqueConstraint(
-                fields=['content_hash'],
-                condition=models.Q(deleted_at__isnull=True),
-                name='idx_medical_docs_hash_unique_active'
-            )
-        ]
         indexes = [
             models.Index(fields=['profile'], name='idx_medical_docs_profile', condition=models.Q(deleted_at__isnull=True)),
             models.Index(fields=['processed_status'], name='idx_medical_docs_pending', condition=models.Q(processed_status='PENDING')),

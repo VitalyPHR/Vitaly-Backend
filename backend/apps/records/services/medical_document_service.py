@@ -28,10 +28,6 @@ def upload_medical_document(
     # 1. Processa a compressão e calcula o SHA-256 em memória
     compressed_file, content_hash = process_and_compress_file(raw_file)
 
-    # 2. FAIL-FAST: Verifica se o hash já existe no banco ANTES de salvar no MinIO/S3
-    if MedicalDocument.objects.filter(content_hash=content_hash).exists():
-        raise ValidationError("Este documento já foi enviado anteriormente para o sistema (arquivo duplicado).")
-
     # 3. Criação no banco e upload físico no Storage
     try:
         document = MedicalDocument.objects.create(
@@ -48,4 +44,4 @@ def upload_medical_document(
         return document
     except IntegrityError:
         # Fallback de segurança contra Race Conditions (concorrência)
-        raise ValidationError("Este documento já foi enviado anteriormente para o sistema (arquivo duplicado).")
+        raise ValidationError("Um documento com o mesmo conteúdo já foi enviado. Por favor, verifique se você não está enviando duplicatas.")
