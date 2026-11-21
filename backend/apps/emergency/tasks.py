@@ -1,119 +1,200 @@
 import logging
+
 from celery import shared_task
-from django.core.mail import send_mail
 from django.conf import settings
 from django.utils import timezone
+
 from apps.emergency.models import (
     SosNotification,
     NotificationDeliveryStatus,
+)
+from apps.emergency.services import (
+    WhatsAppService,
+    SmsService,
+    PushService,
+    normalize_phone_br,
 )
 
 logger = logging.getLogger(__name__)
 
 
+# ─────────────────────────────────────────────────────────────
+# WhatsApp
+# ─────────────────────────────────────────────────────────────
+
 @shared_task(bind=True, max_retries=3, default_retry_delay=60)
-def send_sos_email_notification(self, notification_id):
-    """
-    Envia email de alerta SOS para um contato de emergência específico.
-    Atualiza o status da notificação (ENVIADO, ENTREGUE, FALHOU).
-    """
+def send_sos_whatsapp_notification(self, notification_id: str):
     try:
-        notification = SosNotification.objects.select_related(
+        notif = SosNotification.objects.select_related(
             'emergency_contact', 'sos_event', 'sos_event__profile'
         ).get(id=notification_id)
     except SosNotification.DoesNotExist:
-        logger.warning(f"Notificação {notification_id} não encontrada.")
+        logger.warning(f'[WhatsApp] Notificação {notification_id} não encontrada.')
         return
 
-    contact = notification.emergency_contact
+    contact = notif.emergency_contact
+    event = notif.sos_event
+    profile = event.profile
+
     if not contact or not contact.phone_number:
-        notification.delivery_status = NotificationDeliveryStatus.FALHOU
-        notification.error_message = "Contato inválido ou sem telefone."
-        notification.last_attempt_at = timezone.now()
-        notification.save(update_fields=['delivery_status', 'error_message', 'last_attempt_at'])
+        notif.delivery_status = NotificationDeliveryStatus.FALHOU
+        notif.error_message = 'Contato sem telefone.'
+        notif.last_attempt_at = timezone.now()
+        notif.save(update_fields=['delivery_status', 'error_message', 'last_attempt_at'])
         return
 
-    sos_event = notification.sos_event
-    profile = sos_event.profile
+    phone = normalize_phone_br(contact.phone_number)
+    if not phone:
+        notif.delivery_status = NotificationDeliveryStatus.FALHOU
+        notif.error_message = 'Telefone inválido.'
+        notif.last_attempt_at = timezone.now()
+        notif.save(update_fields=['delivery_status', 'error_message', 'last_attempt_at'])
+        return
 
-    # Monta a mensagem
-    location_url = ""
-    if sos_event.latitude and sos_event.longitude:
-        location_url = (
-            f"\n📍 Localização: https://maps.google.com/?q={sos_event.latitude},{sos_event.longitude}"
+    location = ''
+    if event.latitude and event.longitude:
+        location = (
+            f'\n📍 https://maps.google.com/?q={event.latitude},{event.longitude}'
         )
 
-    subject = f"🚨 ALERTA SOS - {profile.full_name}"
-    message = f"""
-Olá, {contact.contact_name}!
+    body = (
+        f'🚨 *ALERTA SOS* — {profile.full_name}\n\n'
+        f'{contact.contact_name}, {profile.full_name} acionou o botão de emergência.\n'
+        f'🕒 {event.event_datetime.strftime("%d/%m/%Y %H:%M")}\n'
+        f'{location}\n\n'
+        f'Entre em contato imediatamente ou ligue 192 (SAMU).'
+    )
 
-🚨 ALERTA DE EMERGÊNCIA 🚨
+    ok, error = WhatsAppService.send(phone, body)
 
-{profile.full_name} acionou o botão de emergência no Vitaly.
+    notif.last_attempt_at = timezone.now()
+    if ok:
+        notif.delivery_status = NotificationDeliveryStatus.ENTREGUE
+        notif.error_message = None
+    else:
+        notif.retry_count = (notif.retry_count or 0) + 1
+        notif.delivery_status = NotificationDeliveryStatus.FALHOU
+        notif.error_message = (error or 'Erro desconhecido')[:500]
+        if notif.retry_count < 3:
+            raise self.retry(exc=Exception(error or 'Erro WhatsApp'))
 
-📅 Data/Hora: {sos_event.event_datetime.strftime('%d/%m/%Y às %H:%M')}
-🔔 Origem: {sos_event.get_trigger_source_display()}
-{location_url}
+    notif.save(update_fields=[
+        'delivery_status', 'last_attempt_at', 'error_message', 'retry_count',
+    ])
 
-Por favor, entre em contato imediatamente ou acione os serviços de emergência (SAMU 192).
 
-Esta é uma mensagem automática do Vitaly - Health Track.
-"""
+# ─────────────────────────────────────────────────────────────
+# SMS
+# ─────────────────────────────────────────────────────────────
+
+@shared_task(bind=True, max_retries=3, default_retry_delay=60)
+def send_sos_sms_notification(self, notification_id: str):
+    try:
+        notif = SosNotification.objects.select_related(
+            'emergency_contact', 'sos_event', 'sos_event__profile'
+        ).get(id=notification_id)
+    except SosNotification.DoesNotExist:
+        logger.warning(f'[SMS] Notificação {notification_id} não encontrada.')
+        return
+
+    contact = notif.emergency_contact
+    event = notif.sos_event
+    profile = event.profile
+
+    if not contact or not contact.phone_number:
+        notif.delivery_status = NotificationDeliveryStatus.FALHOU
+        notif.error_message = 'Contato sem telefone.'
+        notif.last_attempt_at = timezone.now()
+        notif.save(update_fields=['delivery_status', 'error_message', 'last_attempt_at'])
+        return
+
+    phone = normalize_phone_br(contact.phone_number)
+    if not phone:
+        notif.delivery_status = NotificationDeliveryStatus.FALHOU
+        notif.error_message = 'Telefone inválido.'
+        notif.last_attempt_at = timezone.now()
+        notif.save(update_fields=['delivery_status', 'error_message', 'last_attempt_at'])
+        return
+
+    location = ''
+    if event.latitude and event.longitude:
+        location = f' https://maps.google.com/?q={event.latitude},{event.longitude}'
+
+    body = (
+        f'ALERTA SOS: {profile.full_name} acionou emergencia em '
+        f'{event.event_datetime.strftime("%d/%m/%Y %H:%M")}.{location} '
+        f'Ligue 192 (SAMU) se necessario.'
+    )
+
+    ok, error = SmsService.send(phone, body)
+
+    notif.last_attempt_at = timezone.now()
+    if ok:
+        notif.delivery_status = NotificationDeliveryStatus.ENTREGUE
+        notif.error_message = None
+    else:
+        notif.retry_count = (notif.retry_count or 0) + 1
+        notif.delivery_status = NotificationDeliveryStatus.FALHOU
+        notif.error_message = (error or 'Erro desconhecido')[:500]
+        if notif.retry_count < 3:
+            raise self.retry(exc=Exception(error or 'Erro SMS'))
+
+    notif.save(update_fields=[
+        'delivery_status', 'last_attempt_at', 'error_message', 'retry_count',
+    ])
+
+
+# ─────────────────────────────────────────────────────────────
+# Push (Expo)
+# ─────────────────────────────────────────────────────────────
+
+@shared_task
+def send_sos_push_notification(sos_event_id: str):
+    """
+    Envia push para o usuário que acionou e para os cuidadores ativos.
+    Requer que o app Expo tenha registrado os tokens via ExpoPushToken.
+    """
+    from apps.emergency.models import SosEventsLog, ExpoPushToken
 
     try:
-        recipient_email = profile.owner_user.email
-        send_mail(
-            subject=subject,
-            message=message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[recipient_email],
-            fail_silently=False,
-        )
+        event = SosEventsLog.objects.select_related('profile').get(id=sos_event_id)
+    except SosEventsLog.DoesNotExist:
+        return
 
-        notification.delivery_status = NotificationDeliveryStatus.ENTREGUE
-        notification.last_attempt_at = timezone.now()
-        notification.error_message = None
-        notification.save(update_fields=['delivery_status', 'last_attempt_at', 'error_message'])
-        logger.info(f"SOS email enviado para {recipient_email} (notif {notification_id})")
+    profile = event.profile
+    user_ids = {profile.owner_user_id}
 
-    except Exception as exc:
-        notification.retry_count = (notification.retry_count or 0) + 1
-        notification.last_attempt_at = timezone.now()
-        notification.error_message = str(exc)[:500]
-        notification.delivery_status = NotificationDeliveryStatus.FALHOU
-        notification.save(update_fields=[
-            'retry_count', 'last_attempt_at', 'error_message', 'delivery_status',
-        ])
-        raise self.retry(exc=exc)
+    # Inclui cuidadores ativos
+    caregiver_ids = profile.caregiver_links.filter(
+        status='ATIVO', caregiver_user__isnull=False,
+    ).values_list('caregiver_user_id', flat=True)
+    user_ids.update(caregiver_ids)
 
+    tokens = list(
+        ExpoPushToken.objects
+        .filter(user_id__in=user_ids, is_active=True)
+        .values_list('token', flat=True)
+    )
+    if not tokens:
+        logger.info('[Push] Nenhum token Expo registrado.')
+        return
 
-@shared_task
-def send_sos_push_notification(notification_id):
-    """
-    Placeholder para notificação push (Firebase Cloud Messaging).
-    Será implementado quando o app mobile estiver pronto.
-    """
-    logger.info(f"[PLACEHOLDER] Push notification para notif {notification_id}")
-    # TODO: Integrar com Firebase Cloud Messaging
-    pass
+    sent, _ = PushService.send(
+        push_tokens=tokens,
+        title=f'🚨 SOS acionado — {profile.full_name}',
+        body='Um alerta de emergência foi disparado. Toque para ver detalhes.',
+        data={'sos_event_id': str(event.id), 'type': 'SOS_ALERT'},
+        priority='high',
+    )
+    logger.info(f'[Push] {sent} notificações enviadas para SOS {event.id}')
 
 
-@shared_task
-def send_sos_sms_notification(notification_id):
-    """
-    Placeholder para SMS (Twilio / Zenvia).
-    Será implementado quando tivermos conta configurada.
-    """
-    logger.info(f"[PLACEHOLDER] SMS notification para notif {notification_id}")
-    # TODO: Integrar com Twilio
-    # from twilio.rest import Client
-    # client = Client(settings.TWILIO_SID, settings.TWILIO_TOKEN)
-    # client.messages.create(to=..., from_=..., body=...)
-    pass
-
+# ─────────────────────────────────────────────────────────────
+# Dispatcher principal
+# ─────────────────────────────────────────────────────────────
 
 @shared_task
-def dispatch_sos_notifications(sos_event_id):
+def dispatch_sos_notifications(sos_event_id: str):
     """
     Dispara todas as notificações para os contatos de um evento SOS.
     Chamada após a criação do evento.
@@ -126,11 +207,17 @@ def dispatch_sos_notifications(sos_event_id):
         return
 
     notifications = event.notifications.select_related('emergency_contact').all()
-    for notification in notifications:
-        # Enfileira email + push
-        send_sos_email_notification.delay(str(notification.id))
-        send_sos_push_notification.delay(str(notification.id))
-        # SMS fica desabilitado por enquanto
-        # send_sos_sms_notification.delay(str(notification.id))
 
-    logger.info(f"Disparadas {notifications.count()} notificações para SOS {sos_event_id}")
+    for notif in notifications:
+        # WhatsApp
+        send_sos_whatsapp_notification.delay(str(notif.id))
+        # SMS
+        send_sos_sms_notification.delay(str(notif.id))
+        # Push (1 por evento, não por contato)
+    # Push é único para o evento (usuário + cuidadores)
+    send_sos_push_notification.delay(str(event.id))
+
+    logger.info(
+        f'[Dispatcher] {notifications.count()} notificações agendadas '
+        f'(WhatsApp + SMS) + 1 push para SOS {sos_event_id}'
+    )

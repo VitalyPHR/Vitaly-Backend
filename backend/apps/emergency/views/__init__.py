@@ -18,6 +18,10 @@ from .sos_events_log_view import (
     SosEventNotificationsReportView
 )
 
+from .push_token_view import (
+    ExpoPushTokenRegisterView
+)
+
 __all__ = [
     'EmergencyContactListCreateView',
     'EmergencyContactDetailView',
@@ -30,4 +34,5 @@ __all__ = [
     'SosEventDetailView',
     'SosEventResolveView',
     'SosEventNotificationsReportView',
+    'ExpoPushTokenRegisterView',
 ]

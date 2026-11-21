@@ -21,3 +21,4 @@ grpcio-status==1.59.3
 qrcode[pil]==7.4.2
 openpyxl
 pandas
+twilio
