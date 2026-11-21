@@ -2,11 +2,15 @@ import logging
 from typing import Optional, Tuple
 
 from django.conf import settings
-from expo_server_sdk import (
-    ExpoPushMessage,
-    ExpoPushTicket,
-    ExpoPushClient,
+from exponent_server_sdk import (
+    DeviceNotRegisteredError,
+    PushClient,
+    PushMessage,
+    PushServerError,
+    PushTicketError,
 )
+from requests.exceptions import ConnectionError as RequestsConnectionError
+from requests.exceptions import HTTPError
 from twilio.base.exceptions import TwilioRestException
 from twilio.rest import Client as TwilioClient
 
@@ -106,18 +110,7 @@ class SmsService:
 # ─────────────────────────────────────────────────────────────
 
 class PushService:
-    """Envia push notifications via Expo Server SDK."""
-
-    _client = None
-
-    @classmethod
-    def _get_client(cls) -> Optional[ExpoPushClient]:
-        if not getattr(settings, 'EXPO_PUSH_ENABLED', False):
-            logger.debug('[Push] Expo Push desabilitado.')
-            return None
-        if cls._client is None:
-            cls._client = ExpoPushClient()
-        return cls._client
+    """Envia push notifications via Expo Push Service usando exponent-server-sdk."""
 
     @classmethod
     def send(
@@ -126,41 +119,42 @@ class PushService:
         title: str,
         body: str,
         data: Optional[dict] = None,
-        sound: str = 'default',
-        priority: str = 'high',
-    ) -> Tuple[int, list[ExpoPushTicket]]:
+    ) -> Tuple[int, list[str]]:
         """
         Envia push para uma lista de tokens.
-        Retorna (quantidade_enviada, tickets).
+        Retorna (quantidade_enviada, tokens_inválidos).
         """
-        client = cls._get_client()
-        if client is None or not push_tokens:
+        if not getattr(settings, 'EXPO_PUSH_ENABLED', False) or not push_tokens:
             return 0, []
 
-        messages = [
-            ExpoPushMessage(
-                to=token,
-                title=title,
-                body=body,
-                data=data or {},
-                sound=sound,
-                priority=priority,
-            )
-            for token in push_tokens
-        ]
+        client = PushClient()
+        sent = 0
+        invalid_tokens: list[str] = []
 
-        try:
-            tickets = client.send_push_messages(messages)
-            ok = sum(1 for t in tickets if t.status == 'ok')
-            for t in tickets:
-                if t.status != 'ok':
-                    logger.warning(f'[Push] Falha no ticket: {t.message}')
-            logger.info(f'[Push] Enviados {ok}/{len(messages)}')
-            return ok, tickets
-        except Exception as exc:
-            logger.exception('[Push] Erro ao enviar via Expo')
-            return 0, []
+        for token in push_tokens:
+            try:
+                response = client.publish(
+                    PushMessage(
+                        to=token,
+                        title=title,
+                        body=body,
+                        data=data or {},
+                        sound='default',
+                        priority='high',
+                    )
+                )
+                response.validate_response()
+                sent += 1
+            except DeviceNotRegisteredError:
+                logger.warning(f'[Push] Token inválido: {token[:30]}…')
+                invalid_tokens.append(token)
+            except (PushServerError, PushTicketError) as exc:
+                logger.error(f'[Push] Erro para {token[:30]}…: {exc}')
+            except (RequestsConnectionError, HTTPError) as exc:
+                logger.error(f'[Push] Conexão falhou: {exc}')
 
+        logger.info(f'[Push] {sent}/{len(push_tokens)} enviados')
+        return sent, invalid_tokens
 
 # ─────────────────────────────────────────────────────────────
 # Helper para formatar telefone

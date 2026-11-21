@@ -22,3 +22,4 @@ qrcode[pil]==7.4.2
 openpyxl
 pandas
 twilio
+exponent-server-sdk
