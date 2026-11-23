@@ -44,6 +44,16 @@ class EmergencyOfflineTest(TestCase):
         self.assertEqual(r2.status_code, status.HTTP_304_NOT_MODIFIED)
         self.assertEqual(len(r2.content), 0)  # sem body
 
+    def test_cached_public_profile_can_be_read_again(self):
+        first = self.client.get(self.url)
+        self.assertEqual(first.status_code, status.HTTP_200_OK)
+
+        cached = self.client.get(self.url)
+
+        self.assertEqual(cached.status_code, status.HTTP_200_OK)
+        self.assertEqual(cached['ETag'], first['ETag'])
+        self.assertEqual(cached.data, first.data)
+
     def test_etag_changes_when_data_changes(self):
         """Alterar o perfil deve gerar novo ETag."""
         r1 = self.client.get(self.url)

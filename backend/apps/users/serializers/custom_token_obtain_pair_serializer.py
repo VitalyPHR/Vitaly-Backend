@@ -1,5 +1,5 @@
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from rest_framework_simplejwt.tokens import AccessToken
+from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework import serializers
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -13,16 +13,11 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         if not fingerprint_hash:
             raise serializers.ValidationError('Fingerprint não fornecido')
 
-        # 3. Injeta o fingerprint no access token (já gerado pelo pai)
-        access_token = AccessToken(data['access'])
-        access_token['fingerprint_hash'] = fingerprint_hash
-        data['access'] = str(access_token)
-
-        # (Opcional) Podes também injetar no refresh token, mas não é necessário para a autenticação.
-        # Se quiseres que o refresh também contenha o fingerprint, descomenta as linhas abaixo:
-        # refresh_token = RefreshToken(data['refresh'])
-        # refresh_token['fingerprint_hash'] = fingerprint_hash
-        # data['refresh'] = str(refresh_token)
+        # Vincula ambos os tokens à mesma sessão/fingerprint.
+        refresh_token = RefreshToken(data['refresh'])
+        refresh_token['fingerprint_hash'] = fingerprint_hash
+        data['refresh'] = str(refresh_token)
+        data['access'] = str(refresh_token.access_token)
 
         return data
 

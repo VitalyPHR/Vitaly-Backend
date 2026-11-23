@@ -10,6 +10,8 @@ from apps.users.serializers.profile import (
     ProfileLinkUserSerializer,
 )
 from apps.records.permissions import IsProfileOwner, HasProfileAccess
+from common.services import log_audit_action
+from apps.sharing.models import AuditAction
 
 
 class ProfileLinkUserView(generics.GenericAPIView):
@@ -51,6 +53,15 @@ class ProfileLinkUserView(generics.GenericAPIView):
         # Vincula o usuário ao perfil
         profile.linked_user = user
         profile.save()
+
+        log_audit_action(
+            acting_user=request.user,
+            profile=profile,
+            action=AuditAction.VINCULAR_USUARIO,
+            resource_type='PROFILE',
+            resource_id=profile.id,
+            request=request
+        )
         
         # Retorna o perfil atualizado
         full_serializer = ProfileSerializer(profile)

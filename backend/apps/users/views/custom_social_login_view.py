@@ -203,16 +203,18 @@ class CustomSocialLoginView(APIView):
             is_active=True,
         )
         refresh = RefreshToken.for_user(user)
+        refresh['fingerprint_hash'] = fingerprint_hash
         access = refresh.access_token
-        access['fingerprint_hash'] = fingerprint_hash
+        profile = get_account_profile(user)
 
         log_audit_action(
-            acting_user=user, action=AuditAction.LOGIN, resource_type='AUTH', resource_id=user.id, request=request,
+            acting_user=user, profile=profile, action=AuditAction.LOGIN,
+            resource_type='AUTH', resource_id=user.id, request=request,
         )
 
         response = Response({
             'user': {'id': str(user.id), 'email': user.email, 'role': user.role},
-            'profile_setup_required': get_account_profile(user) is None,
+            'profile_setup_required': profile is None,
         })
         set_session_cookies(
             response, request, access_token=str(access), refresh_token=str(refresh), fingerprint=fingerprint,

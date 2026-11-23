@@ -92,6 +92,16 @@ class SocialLoginViewTest(TestCase):
         self.assertEqual(response.status_code, status.HTTP_409_CONFLICT, response.data)
         self.assertFalse(SocialAccount.objects.filter(user=user).exists())
 
+    def test_google_session_can_refresh_with_its_fingerprint(self):
+        self.mock_google('refresh@example.com')
+        response = self.login()
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+
+        response = self.client.post('/api/auth/token/refresh/')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertIn('vitaly_access', response.cookies)
+
     def test_google_login_recognizes_existing_legacy_provider_id(self):
         user = User.objects.create_user(email='returning@example.com')
         account = SocialAccount.objects.create(user=user, provider='Google', uid='returning-google-id')

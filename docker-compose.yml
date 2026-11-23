@@ -98,23 +98,19 @@ services:
     command: uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
     volumes:
       - ./ia:/app
-      - ./shared:/shared
-    ports:
-      - "8001:8001"
-    env_file:
-      - .env
+    environment:
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:-}
+      AI_MODE: ${AI_MODE:-mock}
+      AI_REDIS_URL: redis://redis:6379/2
+      AI_ROUTES: ${AI_ROUTES:-[]}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     depends_on:
-      db:
-        condition: service_healthy
       redis:
         condition: service_healthy
     labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.ia.rule=PathPrefix(`/api/v1/ai`)"
-      - "traefik.http.routers.ia.entrypoints=websecure"     # Rota HTTPS
-      - "traefik.http.routers.ia.tls=true"                  # Habilita TLS
-      - "traefik.http.routers.ia.priority=10"
-      - "traefik.http.services.ia.loadbalancer.server.port=8001"
+      # Django chama o FastAPI apenas pela rede interna.
+      - "traefik.enable=false"
 
   # ---------------------------------------------------------------------------
   # BACKGROUND WORKERS

@@ -45,6 +45,7 @@ class SosTriggerView(APIView):
             longitude=serializer.validated_data.get('longitude'),
             accuracy_meters=serializer.validated_data.get('accuracy_meters'),
             triggered_by_user=request.user,
+            request=request,
         )
 
         return Response(

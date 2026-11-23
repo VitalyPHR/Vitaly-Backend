@@ -59,7 +59,8 @@ def trigger_sos_alert(
     latitude=None,
     longitude=None,
     accuracy_meters: int = None,
-    triggered_by_user=None
+    triggered_by_user=None,
+    request=None,
 ) -> SosEventsLog:
     """
     1. Registra o evento de SOS.
@@ -87,9 +88,11 @@ def trigger_sos_alert(
     
     log_audit_action(
         acting_user=triggered_by_user or profile.owner_user,
+        profile=profile,
         action=AuditAction.CRIACAO,
         resource_type='SOS_EVENT',
         resource_id=sos_event.id,
+        request=request
     )
         
     transaction.on_commit(

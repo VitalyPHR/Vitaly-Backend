@@ -10,6 +10,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from apps.sharing.models import AuditAction
 from apps.users.session_cookies import clear_session_cookies
 from common.services import log_audit_action
+from apps.users.models import Profile
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +36,7 @@ class CustomLogoutView(LogoutView):
         if request.user and request.user.is_authenticated:
             log_audit_action(
                 acting_user=request.user,
+                profile=Profile.objects.filter(owner_user=request.user).first(),
                 action=AuditAction.LOGOUT,
                 resource_type='AUTH',
                 resource_id=request.user.id,

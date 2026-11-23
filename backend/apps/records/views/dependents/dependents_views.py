@@ -3,6 +3,8 @@ from apps.users.models import Profile, ProfileTypes
 from apps.users.serializers.profile import ProfileSerializer  # Crie ou use um serializer existente
 from apps.records.permissions import IsProfileOwner
 from django.db import transaction
+from common.services import log_audit_action
+from apps.sharing.models import AuditAction
 
 
 class DependentListCreateView(generics.ListCreateAPIView):
@@ -12,6 +14,14 @@ class DependentListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         user = self.request.user
+        log_audit_action(
+            acting_user=user,
+            profile=None,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='DEPENDENT_LIST',
+            resource_id=None,
+            request=self.request
+        )
         return Profile.objects.filter(
             owner_user=user,
             profile_type__in=[ProfileTypes.DEPENDENTE_CRIANCA, ProfileTypes.DEPENDENTE_IDOSO]
@@ -30,6 +40,15 @@ class DependentListCreateView(generics.ListCreateAPIView):
             profile_type=profile_type
         )
 
+        log_audit_action(
+            acting_user=self.request.user,
+            profile=serializer.instance,
+            action=AuditAction.CRIACAO,
+            resource_type='PROFILE',
+            resource_id=serializer.instance.id,
+            request=self.request
+        )
+
 
 class DependentRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
     """Visualizar, atualizar ou deletar um dependente específico."""
@@ -37,3 +56,28 @@ class DependentRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [permissions.IsAuthenticated, IsProfileOwner]
     queryset = Profile.objects.all()
     lookup_field = 'pk'
+
+    def update(self, request, *args, **kwargs):
+        response = super().update(request, *args, **kwargs)
+        log_audit_action(
+            acting_user=request.user,
+            profile=self.get_object(),
+            action=AuditAction.EDICAO,
+            resource_type='PROFILE',
+            resource_id=self.get_object().id,
+            request=request
+        )
+        return response
+    
+    def destroy(self, request, *args, **kwargs):
+        profile = self.get_object()
+        response = super().destroy(request, *args, **kwargs)
+        log_audit_action(
+            acting_user=request.user,
+            profile=profile,
+            action=AuditAction.EXCLUSAO,
+            resource_type='PROFILE',
+            resource_id=profile.id,
+            request=request
+        )
+        return response

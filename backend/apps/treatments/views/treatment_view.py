@@ -5,6 +5,8 @@ from apps.records.permissions import HasProfileAccess
 from rest_framework.exceptions import PermissionDenied
 from decimal import Decimal
 from apps.treatments.services import create_treatment
+from common.services import log_audit_action
+from apps.sharing.models import AuditAction
 
 
 class TreatmentListCreateView(generics.ListCreateAPIView):
@@ -67,6 +69,15 @@ class TreatmentListCreateView(generics.ListCreateAPIView):
         )
 
         serializer.instance = treatment
+
+        log_audit_action(
+            acting_user=self.request.user,
+            profile=profile,
+            action=AuditAction.CRIACAO,
+            resource_type='TREATMENT',
+            resource_id=treatment.id,
+            request=self.request
+        )
 
 
 class TreatmentDetailView(generics.RetrieveUpdateDestroyAPIView):

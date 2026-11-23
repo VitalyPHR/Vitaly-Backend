@@ -20,6 +20,19 @@ CRF_MG_API_KEY = os.getenv('CRF_MG_API_KEY', '')
 CRF_MG_TIMEOUT = int(os.getenv('CRF_MG_TIMEOUT', '5'))       # segundos
 CRF_MG_CACHE_TTL = int(os.getenv('CRF_MG_CACHE_TTL', str(60 * 60 * 24)))  # 24h
 
+# ── Twilio (WhatsApp + SMS) ──────────────────────────────
+TWILIO_ACCOUNT_SID = os.getenv('TWILIO_ACCOUNT_SID', '')
+TWILIO_AUTH_TOKEN = os.getenv('TWILIO_AUTH_TOKEN', '')
+
+# WhatsApp Sandbox (dev) — o número padrão do sandbox é +14155238886
+TWILIO_WHATSAPP_FROM = os.getenv('TWILIO_WHATSAPP_FROM', 'whatsapp:+14155238886')
+
+# SMS — número Twilio comprado (trial dá créditos iniciais)
+TWILIO_SMS_FROM = os.getenv('TWILIO_SMS_FROM', '')
+
+# ── Expo Push ─────────────────────────────────────────────
+EXPO_PUSH_ENABLED = os.getenv('EXPO_PUSH_ENABLED', 'False') == 'True'
+
 
 # Application definition
 
@@ -328,3 +341,9 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Django é o único ponto de entrada público do módulo de IA.
+AI_SERVICE_URL = os.getenv('AI_SERVICE_URL', 'http://ia:8001')
+AI_INTERNAL_TOKEN = os.getenv('AI_INTERNAL_TOKEN', '')
+AI_REDIS_URL = os.getenv('AI_REDIS_URL', 'redis://redis:6379/2')
+AI_CONSENT_VERSION = 'ai-dev-v1'
