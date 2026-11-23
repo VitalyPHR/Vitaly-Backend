@@ -46,8 +46,11 @@ class Command(BaseCommand):
                 for code, name in groups.items():
                     label = f'{name} ({code})'
                     group, _ = Allergen.objects.get_or_create(kind='CLASS', name=label)
-                    edge, _ = AllergenMembership.objects.update_or_create(
+                    edge, created = AllergenMembership.objects.get_or_create(
                         group=group, substance=substance, defaults={'source': source})
+                    if not created and edge.source.startswith('RxClass ATC (') and edge.source != source:
+                        edge.source = source
+                        edge.save(update_fields=['source'])
                     keep.append(edge.pk)
                 AllergenMembership.objects.filter(substance=substance, source__startswith='RxClass ATC (').exclude(pk__in=keep).delete()
             identified += 1

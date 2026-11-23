@@ -38,3 +38,18 @@ falhar, e as classes ATC obtidas não viram alertas de alergia.
 
 Dados da NLM exigem atribuição conforme os [termos da RxNav](https://www.lhncbc.nlm.nih.gov/RxNav/APIs/index.html)
 antes de disponibilizar o produto publicamente.
+
+## Validação local com UTS
+
+Em 22/11/2026, duas execuções de `enrich_allergens --substance AMOXICILINA
+--term amoxicillin` devolveram o CUI `C0002645` e mantiveram o mesmo registro,
+os 44 medicamentos associados e um único vínculo ATC. Em uma amostra de dez
+nomes locais, nenhum completou a identificação pela UTS com o nome original,
+cinco foram identificados pelo fallback RxNorm e cinco ficaram sem vínculo.
+Use equivalências verificadas para cargas direcionadas.
+
+O teste com Chrome isolado e a API local verificou login, busca, cadastro de
+amoxicilina, 44 medicamentos relacionados e cadastro em “Outro”. Após editar
+o relato na interface, a consulta pública do QR com o ETag antigo devolveu
+HTTP 200, o texto atualizado e um novo ETag. Em 390 px, a tela não apresentou
+rolagem horizontal.

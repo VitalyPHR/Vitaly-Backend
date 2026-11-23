@@ -1,4 +1,20 @@
-# Curadoria pendente: classe de penicilinas
+# Curadoria de alertas: classe de penicilinas
+
+## Evidências verificadas
+
+| Ingrediente | Fonte | Condição descrita na fonte |
+|---|---|---|
+| Amoxicilina | [Bula FDA de AMOXIL, seção 4](https://www.accessdata.fda.gov/drugsatfda_docs/label/2024/050542s032lbl.pdf) | Histórico de reação grave de hipersensibilidade à amoxicilina ou a outros beta-lactâmicos. |
+| Ampicilina | [Bula no DailyMed, Contraindications](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0a66c5c3-63bf-46e3-835e-26b555ab6954) | Histórico de reação grave de hipersensibilidade à ampicilina ou a outros antibacterianos beta-lactâmicos. |
+| Oxacilina sódica | [Bula no DailyMed, Contraindications](https://dailymed.nlm.nih.gov/dailymed/getFile.cfm?setid=9f0f30cb-ade2-4690-b63d-b069b8e4ed89&type=pdf) | Histórico de reação anafilática a qualquer penicilina. |
+
+Estas fontes sustentam um aviso informativo para revisar o histórico de reação.
+Para inferir contraindicação individual, seria necessário conhecer a reação,
+sua gravidade e o produto em questão. A gravidade registrada pelo usuário no
+Vitaly não estabelece o tipo de hipersensibilidade. A orientação do
+[CDC](https://www.cdc.gov/antibiotic-use/hcp/clinical-signs/) também orienta
+avaliar o histórico individual. Os demais candidatos abaixo seguem sem revisão
+individual nesta rodada, inclusive sais e grafias alternativas.
 
 Consulta somente de leitura ao catálogo CMED local em 2026-11-19 encontrou os
 seguintes candidatos a ingredientes de penicilinas (nomes exatamente como
