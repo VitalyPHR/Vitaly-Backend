@@ -22,6 +22,19 @@ vinculados automaticamente e também retornam `unidentified`.
 
 ## Preparação local do catálogo
 
+### Atualização de uma instalação com texto legado na emergência
+
+A migração `emergency/0005_remove_emergencyprofile_allergies_list` preserva
+cada relato livre como um registro de alergia sem vínculo com o catálogo,
+sem separar palavras ou inferir substâncias. Relatos acima de 255 caracteres
+ficam completos nas observações do registro, enquanto o nome usado no resumo
+do QR mostra os primeiros 255 caracteres. Fichas arquivadas geram registros
+arquivados.
+
+Em instalações que já aplicaram a versão anterior dessa migração, a coluna
+já foi removida. Para recuperar o campo original dessas instalações, é
+necessário consultar um backup anterior à remoção.
+
 Depois das migrações, importe a planilha CMED disponível em `backend/data/raw/anvisa`:
 
 ```powershell
