@@ -2,7 +2,7 @@
 
 Fluxo: frontend → Django (JWT, perfil, consentimento, contexto) → FastAPI interno
 (execução, Redis, clients, fallback) → provider. O modo padrão é `mock` e não exige
-chaves externas. OCR permanece para uma etapa posterior.
+chaves externas. OCR de receitas roda localmente no mesmo serviço interno.
 
 ## Arquivos e decisões
 
@@ -65,6 +65,27 @@ simultânea no perfil retorna 400. Sem consentimento: 403. Perfil inacessível: 
 O modo mock identifica explicitamente a resposta como simulada.
 
 ## Validação local
+
+### OCR de receitas
+
+Reconstrua a imagem de `ia` com `docker compose build ia` para incluir Tesseract
+em português e Poppler. O OCR funciona em qualquer modo do chat e não envia
+arquivos a provedores externos. Pela tela Documentos, envie uma receita de
+exemplo e abra **Digitalizar receita** nos detalhes. São aceitos JPG, PNG,
+WEBP e PDFs de até três páginas, com até 8 MB para extração.
+
+O Django lê o arquivo do storage, chama o FastAPI interno e cria um resultado
+pendente. A tela mostra o texto extraído e permite corrigir medicamento,
+posologia ou data antes de aprovar, ou rejeitar a extração. A aprovação
+salva a revisão e não altera a receita original nem cria tratamentos.
+Campos sugeridos podem vir em branco. A cobertura de manuscritos e a meta
+de acurácia do SRS dependem de uma validação com amostra representativa.
+
+A API usa `GET`, `POST` e `PATCH` em
+`/api/v1/ai/documents/<document_id>/ocr/`. A leitura e a escrita respeitam
+as permissões do perfil. O `PATCH` exige o identificador do resultado revisado.
+
+### Chat
 
 ```bash
 docker compose build ia

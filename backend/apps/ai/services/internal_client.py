@@ -12,6 +12,34 @@ class AiRateLimited(AiUnavailable):
     pass
 
 
+class OcrInvalidDocument(Exception):
+    pass
+
+
+def extract_document(content):
+    token = settings.AI_INTERNAL_TOKEN
+    if len(token) < 32:
+        raise AiUnavailable()
+    request = Request(
+        settings.AI_SERVICE_URL.rstrip('/') + '/internal/ocr',
+        data=content,
+        method='POST',
+        headers={'Content-Type': 'application/octet-stream', 'Authorization': 'Bearer ' + token},
+    )
+    try:
+        with urlopen(request, timeout=12) as response:
+            result = json.loads(response.read(128_000))
+        if not isinstance(result, dict) or not isinstance(result.get('text'), str) or len(result['text']) > 16_000:
+            raise ValueError('Contrato inválido')
+        return result['text']
+    except HTTPError as error:
+        if error.code in (413, 422):
+            raise OcrInvalidDocument() from None
+        raise AiUnavailable() from None
+    except (URLError, TimeoutError, ValueError, OSError):
+        raise AiUnavailable() from None
+
+
 def generate(payload):
     token = settings.AI_INTERNAL_TOKEN
     if len(token) < 32:

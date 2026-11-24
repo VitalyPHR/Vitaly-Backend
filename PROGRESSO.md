@@ -20,3 +20,29 @@
 - Em Docker interno, Django com JWT/fingerprint sintéticos chamou FastAPI mock e confirmou consentimento, continuidade em dois turnos e recuperação de histórico. Chrome confirmou Markdown e convite em 1280 e 390 pixels com fixture HTTP.
 - Relatório técnico e capturas foram entregues separadamente.
 - Próxima ação: recuperar a documentação do Drive, confirmar OCR/rotas provisórias/histórico e executar o restante dos fluxos no gateway isolado. Depois tratar os erros de lint por módulo e validar provedores externos em modo de teste.
+
+## Conferência da documentação do Drive
+
+- A pasta abriu com a sessão existente. SRS, Manual do Usuário e relatório SHE-003 consultados. O atalho para “Documentação Técnica - VITALY” continua sem permissão. Credenciais ignoradas.
+- O SRS confirma OCR com revisão humana (RF03) e PDF de consulta de 30 dias (RF15). O relatório marca OCR como concluído, mas o checkout expõe apenas modelos/testes, sem endpoint e tela executáveis. O escopo lido não exige lista ou reabertura de conversas de IA.
+- Frontend: rotas de upload e detalhes agora usam o formulário e a API existentes. Chrome verificou abertura, cancelamento, envio multipart vinculado ao perfil, retorno à lista, detalhe e erro 404 em 1280 e 390 px com fixture HTTP.
+- Build e 18 testes do frontend passaram. Lint global passou de 33 para 29 erros após quatro correções pontuais. A integração real com MinIO não foi exercitada neste recorte.
+- Próxima ação: implementar OCR com confirmação humana e preparar o corpus sintético, depois concluir o relatório PDF e repetir a validação pelo gateway.
+
+## Implementação de RF03 e RF15
+
+- RF15: a linha do tempo abre Relatório para consulta. O relatório usa as API paginadas de tratamentos ativos e doses, limita o histórico a 30 dias locais e inclui horários e estados registrados. Chrome em 1280 e 390 px gerou PDF de várias páginas com dados fictícios. Anexos e outros dados clínicos não entram no relatório.
+- Autorizações: as duas listagens usadas pelo relatório agora verificam a permissão do perfil no Django. Teste cobre titular, usuário sem vínculo, cuidador de emergência e cuidador com leitura.
+- RF03: o fluxo Documentos → Detalhes → Digitalizar receita executa OCR no FastAPI interno com Tesseract em português. Leitura, edição, aprovação e rejeição passam pelo Django. A revisão é armazenada no resultado existente e não cria nem altera um tratamento.
+- Validação isolada real do OCR: upload multipart pelo Django, MinIO, chamada interna FastAPI, PNG sintético reconhecido e revisão persistida. Suíte FastAPI também cobre PDF e arquivo inválido. Chrome com fixture HTTP confirmou rejeição, reextração, correção, aprovação e abertura após reload em desktop e celular.
+- Limites: até 8 MB e três páginas de PDF. O teste sintético não mede a meta de acurácia de 90%, manuscritos, capacidade concorrente ou o limite de dez segundos do SRS no ambiente-alvo.
+- Próxima ação: montar amostra sintética representativa para verificar acurácia e tempo, percorrer o gateway completo e tratar notificações reais, demais requisitos da matriz e lint restante.
+
+## Validação complementar
+
+- OCR local em dez receitas fictícias impressas, com formatos PNG, JPEG, WebP e PDF, duas fontes e pequenas inclinações. Nome e data corretos em 10/10; extração local máxima de 0,464 s em execução serial. A amostra não representa manuscritos nem mede o tempo total de produção.
+- O teste isolado por Traefik HTTPS validou confirmação de dose, saldo de estoque, histórico, QR em PNG e ficha anônima. Máximo de 0,075 s em cinco GETs da ficha neste ambiente.
+- Corrigida a confirmação concorrente de doses com bloqueio transacional no PostgreSQL. O alerta de estoque usa o saldo persistido após confirmação.
+- Frontend: lint global limpo, 19 testes aprovados, build passou. Chrome repetiu os cinco fluxos de chat, convite, documentos, OCR e PDF em 1280 e 390 px. FastAPI passou 47 testes.
+- Integrações externas de notificação, Google e provedor de chat continuam sem validação com contas de teste. O teste do gateway usou certificado de fixture e não media produção, disponibilidade offline ou carga.
+- Django final: 454 contabilizados, 453 aprovados e 1 ignorado. Inclui autorização das listagens, OCR e confirmação concorrente da mesma dose. Check aprovado e nenhuma migração nova.

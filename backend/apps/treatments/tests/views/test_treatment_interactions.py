@@ -9,6 +9,7 @@ from rest_framework.test import APIClient
 from rest_framework import status
 
 from apps.users.models import Profile, ProfileTypes, GenderBiologic
+from apps.records.models import CaregiverLink, CaregiverPermissionLevel, StatusCaregiver
 from apps.treatments.models import (
     MedicationsCatalog,
     MedicationInteraction,
@@ -65,6 +66,36 @@ class TreatmentInteractionIntegrationTest(TestCase):
             status=StatusTreatments.ATIVO,
         )
         return t
+
+    def test_profile_lists_enforce_caregiver_permissions(self):
+        self._existing_active_treatment(self.med_a)
+        endpoints = [self.url, reverse('treatment-schedule-list')]
+        params = {'profile_id': self.profile.pk}
+        for endpoint in endpoints:
+            with self.subTest(endpoint=endpoint, access='owner'):
+                self.assertEqual(self.client.get(endpoint, params).status_code, 200)
+
+        caregiver = User.objects.create_user(email='caregiver@example.invalid')
+        self.client.force_authenticate(user=caregiver)
+        for endpoint in endpoints:
+            with self.subTest(endpoint=endpoint, access='unlinked'):
+                self.assertEqual(self.client.get(endpoint, params).status_code, 403)
+
+        link = CaregiverLink.objects.create(
+            caregiver_user=caregiver,
+            dependent_profile=self.profile,
+            permission_level=CaregiverPermissionLevel.APENAS_EMERGENCIA,
+            status=StatusCaregiver.ATIVO,
+        )
+        for endpoint in endpoints:
+            with self.subTest(endpoint=endpoint, access='emergency'):
+                self.assertEqual(self.client.get(endpoint, params).status_code, 403)
+
+        link.permission_level = CaregiverPermissionLevel.VISUALIZACAO
+        link.save(update_fields=['permission_level'])
+        for endpoint in endpoints:
+            with self.subTest(endpoint=endpoint, access='read'):
+                self.assertEqual(self.client.get(endpoint, params).status_code, 200)
 
     # ─────────────────────────────────────────────────────
     # TESTE 1: Local interaction appears in response

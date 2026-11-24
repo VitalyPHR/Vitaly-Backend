@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 
 from django.utils import timezone
 from rest_framework import generics, permissions
+from rest_framework.generics import get_object_or_404
 from rest_framework.exceptions import ValidationError
 
 from apps.treatments.models import TreatmentSchedule, Treatment, StatusTreatmentSchedules
@@ -9,6 +10,7 @@ from apps.treatments.serializers.treatment_schedule_serializer import (
     TreatmentScheduleSerializer,
 )
 from apps.records.permissions import HasProfileAccess
+from apps.users.models import Profile
 from apps.sharing.models import AuditAction
 from apps.treatments.pagination import CatalogPagination
 from common.services import log_audit_action
@@ -73,17 +75,9 @@ class TreatmentScheduleListView(generics.ListAPIView):
             qs = qs.filter(treatment_id=treatment_id)
 
         elif profile_id:
-            qs = qs.filter(treatment__profile_id=profile_id)
-            # HasProfileAccess já valida nas queries, mas garantimos
-            # que o usuário é owner OU caregiver ativo do perfil:
-            qs = qs.filter(
-                # ou é dono
-                treatment__profile__owner_user=user
-            ) | qs.filter(
-                # ou é caregiver ativo
-                treatment__profile__caregiver_links__caregiver_user=user,
-                treatment__profile__caregiver_links__status='ATIVO',
-            )
+            profile = get_object_or_404(Profile, pk=profile_id)
+            self.check_object_permissions(self.request, profile)
+            qs = qs.filter(treatment__profile=profile)
 
         else:
             # Sem filtro → tudo dos tratamentos do próprio user
@@ -130,4 +124,4 @@ class TreatmentScheduleListView(generics.ListAPIView):
         if ordering not in ('scheduled_datetime', '-scheduled_datetime'):
             ordering = 'scheduled_datetime'
 
-        return qs.order_by(ordering)
+        return qs.order_by(ordering, 'pk')

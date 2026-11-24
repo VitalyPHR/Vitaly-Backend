@@ -1,7 +1,9 @@
 from rest_framework import generics, permissions
+from rest_framework.generics import get_object_or_404
 from apps.treatments.models import Treatment, TreatmentSchedule, StatusTreatments
 from apps.treatments.serializers import TreatmentSerializer, TreatmentScheduleSerializer
 from apps.records.permissions import HasProfileAccess
+from apps.users.models import Profile
 from rest_framework.exceptions import PermissionDenied
 from decimal import Decimal
 from apps.treatments.services import create_treatment
@@ -18,7 +20,9 @@ class TreatmentListCreateView(generics.ListCreateAPIView):
         # Base: filtra pelo perfil atual (ou por perfil passado na query)
         profile_id = self.request.query_params.get('profile_id')
         if profile_id:
-            queryset = Treatment.objects.filter(profile_id=profile_id)
+            profile = get_object_or_404(Profile, pk=profile_id)
+            self.check_object_permissions(self.request, profile)
+            queryset = Treatment.objects.filter(profile=profile)
         else:
             queryset = Treatment.objects.filter(profile__owner_user=self.request.user)
 
@@ -36,7 +40,7 @@ class TreatmentListCreateView(generics.ListCreateAPIView):
                 # Ou simplesmente ignora / retorna vazio:
                 queryset = queryset.none()
 
-        return queryset
+        return queryset.order_by('pk')
     
 
     def perform_create(self, serializer):

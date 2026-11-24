@@ -4,7 +4,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from django.utils import timezone
 from django.db import transaction
 from apps.treatments.models import Treatment, TreatmentSchedule, StatusTreatmentSchedules, StatusTreatments
-from apps.treatments.serializers import ConfirmDoseSerializer
+from apps.treatments.serializers import ConfirmDoseSerializer, TreatmentScheduleSerializer
 from apps.records.permissions import HasProfileAccess
 from common.services import log_audit_action
 from apps.sharing.models import AuditAction
@@ -22,10 +22,11 @@ class ConfirmDoseView(generics.GenericAPIView):
 
     def get_treatment(self, treatment_id):
         try:
-            return Treatment.objects.get(id=treatment_id)
+            return Treatment.objects.select_for_update().get(id=treatment_id)
         except Treatment.DoesNotExist:
             return None
 
+    @transaction.atomic
     def post(self, request, *args, **kwargs):
         treatment_id = kwargs.get('treatment_id')
         treatment = self.get_treatment(treatment_id)
@@ -55,7 +56,9 @@ class ConfirmDoseView(generics.GenericAPIView):
 
         # Busca o schedule
         try:
-            schedule = TreatmentSchedule.objects.get(id=schedule_id, treatment=treatment)
+            schedule = TreatmentSchedule.objects.select_for_update().get(
+                id=schedule_id, treatment=treatment
+            )
         except TreatmentSchedule.DoesNotExist:
             return Response(
                 {"detail": "Schedule não encontrado para este tratamento."},
@@ -93,36 +96,27 @@ class ConfirmDoseView(generics.GenericAPIView):
                 )
         
 
-        low_stock_warning = None
-        if treatment.inventory_remaining_units is not None:
-            if treatment.inventory_alert_threshold is not None:
-                if treatment.inventory_remaining_units <= treatment.inventory_alert_threshold:
-                    low_stock_warning = (
-                        f"Estoque baixo! Restam apenas {treatment.inventory_remaining_units} unidades "
-                        f"de {treatment.medication or treatment.custom_medication_name}. "
-                        "Considere repor o estoque."
-                    )
+        schedule.status = StatusTreatmentSchedules.TOMADO
+        schedule.taken_datetime = now
+        schedule.administered_by_user = request.user
+        schedule.save()
 
+        remaining = treatment.inventory_remaining_units
+        if remaining is not None:
+            remaining = int(remaining - units_needed)
+            treatment.inventory_remaining_units = remaining
+            treatment.save(update_fields=['inventory_remaining_units', 'updated_at'])
 
-        # Tudo ok – atualiza a dose
-        with transaction.atomic():
-            schedule.status = StatusTreatmentSchedules.TOMADO
-            schedule.taken_datetime = now
-            schedule.administered_by_user = request.user
-            schedule.save()
-
-            # Decrementa estoque se houver
-            if treatment.inventory_remaining_units is not None:
-                treatment.inventory_remaining_units -= units_needed
-                treatment.save()
-
-
-        # Retorna o schedule atualizado
-        from apps.treatments.serializers import TreatmentScheduleSerializer
         response_serializer = TreatmentScheduleSerializer(schedule)
         response_data = response_serializer.data
-        if low_stock_warning:
-                response_data['warning'] = low_stock_warning
+        threshold = treatment.inventory_alert_threshold
+        if remaining is not None and threshold is not None and remaining <= threshold:
+            name = treatment.medication or treatment.custom_medication_name or 'medicamento'
+            response_data['warning'] = (
+                f"Estoque baixo! Restam apenas {remaining} unidades "
+                f"de {name}. "
+                "Considere repor o estoque."
+            )
 
         
         log_audit_action(
