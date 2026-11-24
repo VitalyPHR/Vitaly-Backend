@@ -46,3 +46,9 @@
 - Frontend: lint global limpo, 19 testes aprovados, build passou. Chrome repetiu os cinco fluxos de chat, convite, documentos, OCR e PDF em 1280 e 390 px. FastAPI passou 47 testes.
 - Integrações externas de notificação, Google e provedor de chat continuam sem validação com contas de teste. O teste do gateway usou certificado de fixture e não media produção, disponibilidade offline ou carga.
 - Django final: 454 contabilizados, 453 aprovados e 1 ignorado. Inclui autorização das listagens, OCR e confirmação concorrente da mesma dose. Check aprovado e nenhuma migração nova.
+
+## Encerramento das pendências locais
+
+- CI adicionada nos dois repositórios. Django usa serviços descartáveis PostgreSQL e Redis, e FastAPI testa OCR na própria imagem. O frontend instala pelo lockfile e executa lint, testes e build.
+- RF16 parcialmente entregue: detalhe do tratamento lê o nome e a posologia cadastrada quando há voz local em português. Chrome com fixture validou reproduzir, parar e indisponibilidade quando há apenas voz remota. A leitura de bulas depende de fonte de bulas integrada.
+- Permanecem dependências externas para comprovar envio real de notificações, OAuth Google e provedor de IA, além de biometria, smartwatch, acesso offline à ficha e metas de escala no ambiente-alvo.
