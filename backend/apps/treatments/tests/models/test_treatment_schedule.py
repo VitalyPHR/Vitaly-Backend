@@ -53,7 +53,7 @@ class TreatmentScheduleGenerationTest(TestCase):
 
     def test_horario_fixo_generation(self):
         """Testa geração de schedules para modo HORARIO_FIXO."""
-        start = timezone.now().replace(hour=8, minute=0, second=0, microsecond=0)
+        start = timezone.localtime(timezone.now()).replace(hour=8, minute=0, second=0, microsecond=0)
         end = start + timedelta(days=2)
         treatment = Treatment.objects.create(
             profile=self.profile,
@@ -68,7 +68,7 @@ class TreatmentScheduleGenerationTest(TestCase):
         # 3 dias * 2 horários = 6 doses
         self.assertEqual(schedules.count(), 5)
         # Verifica horários
-        times = set(sched.scheduled_datetime.time() for sched in schedules)
+        times = {timezone.localtime(sched.scheduled_datetime).time() for sched in schedules}
         self.assertIn(datetime.strptime('08:00', '%H:%M').time(), times)
         self.assertIn(datetime.strptime('20:00', '%H:%M').time(), times)
 

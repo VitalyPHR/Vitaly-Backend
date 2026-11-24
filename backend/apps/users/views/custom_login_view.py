@@ -6,6 +6,7 @@ from rest_framework.permissions import AllowAny
 from dj_rest_auth.views import LoginView
 from apps.users.serializers import CustomTokenObtainPairSerializer
 from apps.users.models import UserDevice
+from apps.users.session_cookies import set_session_cookies
 from apps.sharing.models import AccessAuditLog, AuditAction
 from common.services import log_audit_action
 import logging
@@ -67,34 +68,12 @@ class CustomLoginView(LoginView):
             status=status.HTTP_200_OK
         )
 
-        # ✅ CORRIGIDO: secure = True em HTTPS (produção)
-        secure = self.request.is_secure()
-        response.set_cookie(
-            'vitaly_access',
-            access_token,
-            httponly=True,
-            secure=secure,
-            samesite='Lax',
-            path='/api'
-        )
-        response.set_cookie(
-            'vitaly_refresh',
-            refresh_token,
-            httponly=True,
-            secure=secure,
-            samesite='Lax',
-            path='/api'
-        )
-
-        # ⚠️ Nota: Fingerprint em cookie não-HttpOnly é por design (frontend precisa ler)
-        # Para melhorar: considere validação de fingerprint via header customizado
-        response.set_cookie(
-            'vitaly_fingerprint',
-            raw_fingerprint,
-            httponly=True,
-            secure=secure,
-            samesite='Lax',
-            path='/'
+        set_session_cookies(
+            response,
+            request,
+            access_token=access_token,
+            refresh_token=refresh_token,
+            fingerprint=raw_fingerprint,
         )
 
         # Log de login

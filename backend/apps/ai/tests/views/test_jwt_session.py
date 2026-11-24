@@ -37,7 +37,9 @@ class AiJwtSessionTests(BaseAiTestCase):
         self.assertEqual(refresh.status_code, 200, refresh.data)
         self.assertTrue(refresh.cookies['vitaly_access']['secure'])
         self.assertTrue(refresh.cookies['vitaly_refresh']['secure'])
-        self.assertEqual(refresh.cookies['vitaly_access']['samesite'], 'Strict')
+        self.assertEqual(
+            refresh.cookies['vitaly_access']['samesite'], login.cookies['vitaly_access']['samesite']
+        )
         self.assertEqual(AccessToken(refresh.cookies['vitaly_access'].value)['fingerprint_hash'], expected)
         self.assertEqual(RefreshToken(refresh.cookies['vitaly_refresh'].value)['fingerprint_hash'], expected)
         self.assertEqual(self.grant().status_code, 200)

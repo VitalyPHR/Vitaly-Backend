@@ -8,9 +8,6 @@ from apps.users.tasks import send_password_reset_email
 from django.contrib.auth import get_user_model
 from common.services import log_audit_action
 from apps.sharing.models import AuditAction
-import logging
-
-logger = logging.getLogger(__name__)
 User = get_user_model()
 
 class PasswordResetRequestView(GenericAPIView):
@@ -23,7 +20,7 @@ class PasswordResetRequestView(GenericAPIView):
 
         email = serializer.validated_data['email']
         try:
-            user = User.objects.get(email=email)
+            user = User.objects.get(email=email, is_active=True)
         except User.DoesNotExist:
             # Não revela se o email existe
             return Response({"detail": "Se o email existir, enviaremos um link de redefinição."}, status=status.HTTP_200_OK)
@@ -35,7 +32,7 @@ class PasswordResetRequestView(GenericAPIView):
             resource_id=user.id,
             request=request
         )
-        
+
         # Gera token
         reset_token = PasswordResetToken.generate_token(user)
         # Enfileira tarefa

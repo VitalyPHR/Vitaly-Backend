@@ -270,7 +270,7 @@ class CaregiverViewsTest(TestCase):
         self.client.force_authenticate(user=self.owner_user)
         response = self.client.get(self.list_url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(response.data['count'], 2)
 
     def test_list_caregivers_not_owner(self):
         """Testa se um usuário que não é owner não pode listar cuidadores."""
@@ -296,12 +296,12 @@ class CaregiverViewsTest(TestCase):
         self.client.force_authenticate(user=self.caregiver_user)
         response = self.client.get(self.my_dependents_url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]["dependent_profile_name"], "Joãozinho Silva")
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(response.data['results'][0]["dependent_profile_name"], "Joãozinho Silva")
 
     def test_my_dependents_empty(self):
         """Testa se um cuidador sem vínculos recebe lista vazia."""
         self.client.force_authenticate(user=self.caregiver_user)
         response = self.client.get(self.my_dependents_url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 0)
+        self.assertEqual(response.data['count'], 0)

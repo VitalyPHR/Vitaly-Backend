@@ -91,7 +91,7 @@ class SosEventsTest(TestCase):
         )
         response = self.client.get(self.list_url + f'?profile_id={self.profile.id}')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(response.data['count'], 2)
 
     def test_list_sos_events_filter_by_status(self):
         SosEventsLog.objects.create(
@@ -104,8 +104,8 @@ class SosEventsTest(TestCase):
         response = self.client.get(
             self.list_url + f'?profile_id={self.profile.id}&status=RESOLVIDO'
         )
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['status'], 'RESOLVIDO')
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(response.data['results'][0]['status'], 'RESOLVIDO')
 
     def test_list_sos_events_unauthorized(self):
         other = User.objects.create_user(email='other@test.com', password='pass')

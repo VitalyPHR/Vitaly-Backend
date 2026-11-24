@@ -146,7 +146,7 @@ class MedicalDocumentTest(TestCase):
 
         response = self.client.get(self.list_url + f'?profile_id={self.profile.id}')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(response.data['count'], 2)
 
     def test_list_documents_excludes_deleted(self):
         """Testa que documentos deletados não aparecem."""
@@ -161,7 +161,7 @@ class MedicalDocumentTest(TestCase):
 
         response = self.client.get(self.list_url + f'?profile_id={self.profile.id}')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 0)
+        self.assertEqual(response.data['count'], 0)
 
     def test_list_documents_unauthorized(self):
         """Testa que outro usuário não acessa documentos de outro perfil."""

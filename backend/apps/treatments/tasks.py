@@ -70,6 +70,7 @@ def check_fallback_interactions_task(self, treatment_id: str):
         # (princípios ativos) foram compartilhados com terceiros.
         log_audit_action(
             acting_user=profile.owner_user,
+            profile=profile,
             action=AuditAction.CONSULTA_INTERACAO_EXTERNA,
             resource_type='MEDICATION_INTERACTION_FALLBACK',
             resource_id=treatment.id,

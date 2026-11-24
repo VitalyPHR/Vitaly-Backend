@@ -1,12 +1,7 @@
 from rest_framework import serializers
 from dj_rest_auth.registration.serializers import RegisterSerializer
 from apps.users.models import ConsentRecord, ConsentType,  Profile, GenderBiologic, ProfileTypes, ViewModePreferences
-from datetime import date
-from django.contrib.auth import get_user_model
-User = get_user_model()
-import re
 from apps.users.validators import validar_cpf, validate_gender_biologic, validar_email, validar_date_of_birth
-from django.core.exceptions import ValidationError as DjangoValidationError
 
 
 
@@ -19,12 +14,6 @@ class CustomRegisterSerializer(RegisterSerializer):
     marketing_consent = serializers.BooleanField(write_only=True, required=False, default=False)
 
     
-    def validate_email(self, email):
-        """Validaçãoi de unicidade de email (obrigatória)."""
-        if User.objects.filter(email=email).exists():
-            raise serializers.ValidationError('Já existe um usuário com este email.')
-        return email
-    
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if 'username' in self.fields:
@@ -33,8 +22,7 @@ class CustomRegisterSerializer(RegisterSerializer):
 
     def validate_email(self, email):
         """Validaçãoi de unicidade de email (obrigatória)."""
-        validar_email(email)
-        return email
+        return validar_email(email.strip().lower())
 
 
     def validate(self, data):
@@ -80,7 +68,7 @@ class CustomRegisterSerializer(RegisterSerializer):
             linked_user=None,
             profile_type=ProfileTypes.TITULAR,
             full_name=self.validated_data.get('full_name'),
-            cpf=self.validated_data.get('cpf', ''),
+            cpf=self.validated_data.get('cpf') or None,
             gender_biologic=self.validated_data.get('gender_biologic'),
             date_of_birth=self.validated_data.get('date_of_birth'),
             view_mode_preference=ViewModePreferences.PADRAO,

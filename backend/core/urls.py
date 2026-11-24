@@ -28,6 +28,7 @@ urlpatterns = [
 
     # medicaments
     path('api/medications/', include('apps.treatments.routes.medications.urls')),
+    path('api/allergies/', include('apps.records.routes.allergies')),
     
     # interações
     path('api/interactions/', include('apps.treatments.routes.interactions.urls')),

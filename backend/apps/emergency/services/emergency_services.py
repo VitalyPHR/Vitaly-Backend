@@ -29,7 +29,6 @@ def create_or_update_emergency_profile(
     blood_type: str = None,
     weight_kg=None,
     is_organ_donor: bool = False,
-    allergies_list: str = None,
     continuous_medications: str = None,
     surgical_history: str = None,
     chronic_conditions_list: str = None,
@@ -44,7 +43,6 @@ def create_or_update_emergency_profile(
     emergency_profile.blood_type = blood_type
     emergency_profile.weight_kg = weight_kg
     emergency_profile.is_organ_donor = is_organ_donor
-    emergency_profile.allergies_list = allergies_list
     emergency_profile.continuous_medications = continuous_medications
     emergency_profile.surgical_history = surgical_history
     emergency_profile.chronic_conditions_list = chronic_conditions_list

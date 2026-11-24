@@ -30,7 +30,6 @@ class PublicSharedLinkViewTest(TestCase):
             profile=self.profile,
             public_token='emerg_token',
             blood_type='O+',
-            allergies_list='Dipirona',
             chronic_conditions_list='Hipertensão',
         )
         EmergencyContact.objects.create(

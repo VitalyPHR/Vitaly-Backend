@@ -1,6 +1,12 @@
 from typing import Optional
 from django.db.models import QuerySet
-from apps.users.models import User, ConsentRecord, ConsentType
+from apps.users.models import User, ConsentRecord, ConsentType, Profile, ProfileTypes
+
+
+def get_account_profile(user: User) -> Optional[Profile]:
+    return Profile.objects.filter(owner_user=user, profile_type=ProfileTypes.TITULAR).first() or (
+        Profile.objects.filter(linked_user=user).first()
+    )
 
 def get_user_by_id(user_id: str) -> Optional[User]:
     """Busca um usuário pelo ID em UUID."""
