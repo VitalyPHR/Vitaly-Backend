@@ -13,7 +13,7 @@ A aplicação utiliza o **Traefik** como API Gateway e Reverse Proxy nas portas 
 | :--- | :--- | :--- | :--- |
 | **API Gateway** | `traefik:80 / 443` | `https://localhost` | Ponto de entrada único e seguro da aplicação |
 | **Core Service** | `backend:8000` | `https://localhost/` | API Principal em Django (Autenticação, Prontuário, Exames) |
-| **AI Service** | `ia:8001` | `https://localhost/api/v1/ai/` | Microsserviço de IA em FastAPI (OCR e Chatbot) |
+| **AI Service** | `ia:8001` | Acesso interno pelo Django | Microsserviço FastAPI que executa o chat. A API pública do chat é servida pelo Django em `https://localhost/api/v1/ai/`. |
 | **Traefik Dashboard** | `traefik:8080` | `http://localhost:8080` | Painel visual de rotas e conexões do Gateway |
 | **MinIO Console** | `minio:9001` | `http://localhost:9001` | Console Web do Storage S3 local |
 
@@ -32,7 +32,7 @@ O MinIO e seu cliente `mc` são compilados pelo Compose a partir de versões fix
   * **Windows:** `choco install mkcert` ou `scoop install mkcert`
 * **`make`** (opcional, mas recomendado para executar comandos simplificados):
   * **macOS:** `brew install make`
-  * **windows:** `choco install make` ou `scoop install mkcert`
+  * **Windows:** `choco install make` ou `scoop install make`
 
 ---
 

@@ -2,7 +2,7 @@ from rest_framework import status, permissions
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from apps.records.serializers import MedicalDocumentUploadSerializer, MedicalDocumentListSerializer
 from common.utils.files import process_and_compress_file
 from rest_framework import generics, permissions
@@ -40,31 +40,22 @@ class MedicalDocumentUploadView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        try:
-            # Salva o objeto no banco e envia o arquivo comprimido ao MinIO automaticamente
-            with transaction.atomic():    
-                document = serializer.save(
-                    uploaded_by_user=request.user,
-                    file=compressed_file,
-                    content_hash=content_hash
-                )
-
-            log_audit_action(
-                acting_user=request.user,
-                profile=profile,
-                action=AuditAction.CRIACAO,
-                resource_type='MEDICAL_DOCUMENT',
-                resource_id=document.id,
-                request=request
+        with transaction.atomic():
+            document = serializer.save(
+                uploaded_by_user=request.user,
+                file=compressed_file,
+                content_hash=content_hash
             )
-            return Response(MedicalDocumentUploadSerializer(document).data, status=status.HTTP_201_CREATED)
 
-        except IntegrityError:
-            # Captura caso o hash SHA-256 já exista (documento duplicado no sistema)
-            return Response(
-                {"error": "Este documento já foi enviado anteriormente para o sistema (arquivo duplicado)."}, 
-                status=status.HTTP_400_BAD_REQUEST
-            )
+        log_audit_action(
+            acting_user=request.user,
+            profile=profile,
+            action=AuditAction.CRIACAO,
+            resource_type='MEDICAL_DOCUMENT',
+            resource_id=document.id,
+            request=request
+        )
+        return Response(MedicalDocumentUploadSerializer(document).data, status=status.HTTP_201_CREATED)
 
 class DocumentListView(generics.ListAPIView):
     serializer_class = MedicalDocumentListSerializer

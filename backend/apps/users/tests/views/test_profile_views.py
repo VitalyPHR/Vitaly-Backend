@@ -276,7 +276,7 @@ class ProfileViewsTest(TestCase):
         data = {
             "profile_type": ProfileTypes.TITULAR,
             "full_name": "Novo Titular",
-            "cpf": "12345678901",
+            "cpf": "12345678909",
             "gender_biologic": "M",
             "date_of_birth": "1990-01-01"
         }
@@ -290,7 +290,7 @@ class ProfileViewsTest(TestCase):
         data = {
             "profile_type": ProfileTypes.TITULAR,
             "full_name": "Outro",
-            "cpf": "98765432100",
+            "cpf": "12345678909",
             "gender_biologic": "M", 
             "date_of_birth": "1990-01-01"
         }

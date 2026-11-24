@@ -62,8 +62,7 @@ class MedicalDocumentTest(TestCase):
         self.assertEqual(doc.uploaded_by_user, self.user)
         self.assertIsNotNone(doc.content_hash)
 
-    def test_upload_document_duplicate(self):
-        """Testa que o mesmo arquivo (mesmo hash) não pode ser enviado duas vezes."""
+    def test_upload_documents_with_same_content(self):
         file1 = SimpleUploadedFile("test.pdf", b"conteudo identico", content_type="application/pdf")
         data1 = {
             'profile': str(self.profile.id),
@@ -83,9 +82,9 @@ class MedicalDocumentTest(TestCase):
             'file': file2,
         }
         response2 = self.client.post(self.upload_url, data2, format='multipart')
-        self.assertEqual(response2.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('duplicado', response2.data['error'].lower())
-        self.assertEqual(MedicalDocument.objects.count(), 1)
+        self.assertEqual(response2.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(MedicalDocument.objects.count(), 2)
+        self.assertNotEqual(response1.data['id'], response2.data['id'])
 
     def test_upload_document_without_file(self):
         """Testa upload sem arquivo."""

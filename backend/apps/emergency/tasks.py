@@ -75,12 +75,12 @@ def send_sos_whatsapp_notification(self, notification_id: str):
         notif.retry_count = (notif.retry_count or 0) + 1
         notif.delivery_status = NotificationDeliveryStatus.FALHOU
         notif.error_message = (error or 'Erro desconhecido')[:500]
-        if notif.retry_count < 3:
-            raise self.retry(exc=Exception(error or 'Erro WhatsApp'))
 
     notif.save(update_fields=[
         'delivery_status', 'last_attempt_at', 'error_message', 'retry_count',
     ])
+    if not ok and self.request.retries < self.max_retries:
+        raise self.retry(exc=Exception(error or 'Erro WhatsApp'))
 
 
 # ─────────────────────────────────────────────────────────────
@@ -136,12 +136,12 @@ def send_sos_sms_notification(self, notification_id: str):
         notif.retry_count = (notif.retry_count or 0) + 1
         notif.delivery_status = NotificationDeliveryStatus.FALHOU
         notif.error_message = (error or 'Erro desconhecido')[:500]
-        if notif.retry_count < 3:
-            raise self.retry(exc=Exception(error or 'Erro SMS'))
 
     notif.save(update_fields=[
         'delivery_status', 'last_attempt_at', 'error_message', 'retry_count',
     ])
+    if not ok and self.request.retries < self.max_retries:
+        raise self.retry(exc=Exception(error or 'Erro SMS'))
 
 
 # ─────────────────────────────────────────────────────────────
