@@ -74,7 +74,7 @@ class DependentRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
         profile = self.get_object()
         
         if profile.owner_user != request.user:
-            return PermissionDenied("Você não tem permissão para deletar este perfil.")
+            raise PermissionDenied("Você não tem permissão para deletar este perfil.")
         
         response = super().destroy(request, *args, **kwargs)
         log_audit_action(

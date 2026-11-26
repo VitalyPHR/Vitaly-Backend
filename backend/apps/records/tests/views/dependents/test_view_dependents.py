@@ -3,6 +3,7 @@ from django.urls import reverse
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 from rest_framework import status
+from apps.records.models import CaregiverLink, CaregiverPermissionLevel, StatusCaregiver
 from apps.users.models import Profile, ProfileTypes, GenderBiologic
 
 User = get_user_model()
@@ -136,6 +137,30 @@ class DependentViewsTest(TestCase):
         response = self.client.delete(url)
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Profile.objects.filter(id=dependent.id).exists())
+
+    def test_caregiver_can_update_but_cannot_delete_dependent(self):
+        dependent = Profile.objects.create(
+            owner_user=self.owner_user,
+            profile_type=ProfileTypes.DEPENDENTE_CRIANCA,
+            full_name="Pedro Silva",
+            gender_biologic=GenderBiologic.MASCULINO,
+            date_of_birth="2020-01-01",
+        )
+        CaregiverLink.objects.create(
+            caregiver_user=self.other_user,
+            dependent_profile=dependent,
+            status=StatusCaregiver.ATIVO,
+            permission_level=CaregiverPermissionLevel.GESTAO_COMPLETA,
+        )
+        self.client.force_authenticate(user=self.other_user)
+        url = reverse('dependent-detail', kwargs={'pk': dependent.id})
+
+        response = self.client.patch(url, {"full_name": "Pedro Silva Junior"}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        dependent.refresh_from_db()
+        self.assertEqual(dependent.full_name, "Pedro Silva Junior")
 
     def test_update_dependent_not_owner(self):
         """Testa se um usuário que não é owner não pode atualizar um dependente."""
