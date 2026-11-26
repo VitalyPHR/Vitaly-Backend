@@ -1,10 +1,11 @@
 from rest_framework import generics, permissions
 from apps.users.models import Profile, ProfileTypes
 from apps.users.serializers.profile import ProfileSerializer  # Crie ou use um serializer existente
-from apps.records.permissions import IsProfileOwner
+from apps.records.permissions import IsProfileOwner, HasProfileAccess
 from django.db import transaction
 from common.services import log_audit_action
 from apps.sharing.models import AuditAction
+from rest_framework.exceptions import PermissionDenied
 
 
 class DependentListCreateView(generics.ListCreateAPIView):
@@ -53,7 +54,7 @@ class DependentListCreateView(generics.ListCreateAPIView):
 class DependentRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
     """Visualizar, atualizar ou deletar um dependente específico."""
     serializer_class = ProfileSerializer
-    permission_classes = [permissions.IsAuthenticated, IsProfileOwner]
+    permission_classes = [permissions.IsAuthenticated, HasProfileAccess]
     queryset = Profile.objects.all()
     lookup_field = 'pk'
 
@@ -71,6 +72,10 @@ class DependentRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
     
     def destroy(self, request, *args, **kwargs):
         profile = self.get_object()
+        
+        if profile.owner_user != request.user:
+            return PermissionDenied("Você não tem permissão para deletar este perfil.")
+        
         response = super().destroy(request, *args, **kwargs)
         log_audit_action(
             acting_user=request.user,
