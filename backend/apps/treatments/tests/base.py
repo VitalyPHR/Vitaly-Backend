@@ -26,10 +26,22 @@ class BaseTreatmentsTestCase(TestCase):
             self.med_a = MedicationsCatalog.objects.create(
                 commercial_name="Ibuprofeno 600mg",
                 active_principle="Ibuprofeno",
-                package_insert_text="Bula simplificada do Ibuprofeno..."
+                package_insert_text="Bula simplificada do Ibuprofeno...",
+                anvisa_registration="1234567890001",
+                manufacturer="Laboratório Teste",
+                presentation="Comprimido 600mg",
+                therapeutic_class="Anti-inflamatório",
+                product_type="Genérico",
+                prescription_type="SEM_TARJA",
             )
             self.med_b = MedicationsCatalog.objects.create(
                 commercial_name="Paracetamol 750mg",
                 active_principle="Paracetamol",
-                package_insert_text="Bula simplificada do Paracetamol..."
+                package_insert_text="Bula simplificada do Paracetamol...",
+                anvisa_registration="1234567890002",
+                manufacturer="Laboratório Teste",
+                presentation="Comprimido 750mg",
+                therapeutic_class="Analgésico",
+                product_type="Genérico",
+                prescription_type="SEM_TARJA",
             )

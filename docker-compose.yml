@@ -99,7 +99,7 @@ services:
     volumes:
       - ./ia:/app
     environment:
-      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?Configure AI_INTERNAL_TOKEN no .env}
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:-}
       AI_MODE: ${AI_MODE:-mock}
       AI_REDIS_URL: redis://redis:6379/2
       AI_ROUTES: ${AI_ROUTES:-[]}

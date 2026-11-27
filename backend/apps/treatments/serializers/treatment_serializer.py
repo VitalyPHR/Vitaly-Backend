@@ -1,21 +1,27 @@
 from rest_framework import serializers
-from apps.treatments.models import Treatment
+from apps.treatments.models import Treatment, SchedulingMode
 
 class TreatmentSerializer(serializers.ModelSerializer):
     medication_name = serializers.CharField(source='medication.commercial_name', read_only=True)
+    medication_principle = serializers.CharField(         
+        source='medication.active_principle',
+        read_only=True,
+        allow_null=True,
+    )
+    interactions = serializers.SerializerMethodField()
     
     class Meta:
         model = Treatment
         fields = [
-            'id', 'profile', 'medication', 'medication_name', 'custom_medication_name',
+            'id', 'profile', 'medication', 'medication_name', 'medication_principle', 'custom_medication_name',
             'source_document', 'prescribing_doctor_name', 'administration_route',
             'dosage_instruction', 'interval_minutes', 'specific_times', 'is_prn',
             'scheduling_mode', 'tolerance_window_minutes', 'start_datetime',
             'end_datetime', 'inventory_total_units', 'inventory_remaining_units',
             'units_per_dose', 'inventory_alert_threshold', 'status',
-            'created_at', 'updated_at'
+            'created_at', 'updated_at', 'interactions',
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'created_at', 'updated_at', 'interactions']
     
 
     def validate(self, data):
@@ -45,3 +51,8 @@ class TreatmentSerializer(serializers.ModelSerializer):
             )
 
         return data
+    
+    
+    def get_interactions(self, obj):
+        """Retorna os alertas locais. Vazio para listagens."""
+        return getattr(obj, 'local_interactions', [])

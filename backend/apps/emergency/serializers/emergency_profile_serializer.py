@@ -26,7 +26,7 @@ class EmergencyProfileUpdateSerializer(serializers.ModelSerializer):
         model = EmergencyProfile
         fields = [
             'blood_type', 'weight_kg', 'is_organ_donor',
-            'allergies_list', 'continuous_medications',
+            'continuous_medications',
             'surgical_history', 'additional_notes',
             'chronic_conditions_list',
         ]

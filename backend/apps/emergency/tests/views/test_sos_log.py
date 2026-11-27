@@ -1,3 +1,6 @@
+from unittest.mock import patch
+
+from celery.exceptions import Retry
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.contrib.auth import get_user_model
@@ -9,6 +12,7 @@ from apps.emergency.models import (
     TriggerSource, NotificationDeliveryStatus,
 )
 from apps.sharing.models import AccessAuditLog
+from apps.emergency.tasks import send_sos_sms_notification, send_sos_whatsapp_notification
 
 User = get_user_model()
 
@@ -61,8 +65,6 @@ class SosLogTest(TestCase):
         self.assertEqual(len(response.data['notifications']), 2)
 
     def test_notification_retry_count_increments_on_failure(self):
-        """Task de email deve incrementar retry_count em caso de falha."""
-        from unittest.mock import patch
         contact = EmergencyContact.objects.create(
             profile=self.profile, contact_name='Maria',
             phone_number='+5511999999999'
@@ -74,14 +76,18 @@ class SosLogTest(TestCase):
             sos_event=event, emergency_contact=contact,
         )
 
-        with patch('apps.emergency.tasks.send_mail', side_effect=Exception('SMTP down')):
-            try:
-                from apps.emergency.tasks import send_sos_email_notification
-                send_sos_email_notification(str(notification.id))
-            except Exception:
-                pass
+        for attempt, (service, task) in enumerate((
+            ('SmsService', send_sos_sms_notification),
+            ('WhatsAppService', send_sos_whatsapp_notification),
+        ), start=1):
+            with self.subTest(service=service):
+                with patch(f'apps.emergency.tasks.{service}.send', return_value=(False, 'Sem conexão')):
+                    with patch.object(task, 'retry', side_effect=Retry):
+                        with self.assertRaises(Retry):
+                            task(str(notification.id))
 
-        notification.refresh_from_db()
-        self.assertEqual(notification.retry_count, 1)
-        self.assertEqual(notification.delivery_status, NotificationDeliveryStatus.FALHOU)
-        self.assertIn('SMTP down', notification.error_message)
+                notification.refresh_from_db()
+                self.assertEqual(notification.retry_count, attempt)
+                self.assertEqual(notification.delivery_status, NotificationDeliveryStatus.FALHOU)
+                self.assertEqual(notification.error_message, 'Sem conexão')
+                self.assertIsNotNone(notification.last_attempt_at)

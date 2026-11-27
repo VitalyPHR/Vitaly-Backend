@@ -81,7 +81,7 @@ class LabResultTest(TestCase):
         )
         response = self.client.get(self.list_url + f'?profile_id={self.profile.id}')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(response.data['count'], 2)
 
     def test_filter_by_test_name(self):
         LabResult.objects.create(
@@ -93,8 +93,8 @@ class LabResultTest(TestCase):
         response = self.client.get(
             self.list_url + f'?profile_id={self.profile.id}&test_name=glicemia'
         )
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['test_name'], 'Glicemia em jejum')
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(response.data['results'][0]['test_name'], 'Glicemia em jejum')
 
     def test_filter_by_date_range(self):
         today = date.today()
@@ -111,8 +111,8 @@ class LabResultTest(TestCase):
             + f'?profile_id={self.profile.id}'
             + f'&from_date={(today - timedelta(days=30)).isoformat()}'
         )
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['test_name'], 'Recente')
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(response.data['results'][0]['test_name'], 'Recente')
 
     def test_latest_returns_one_per_test(self):
         """?latest=true retorna apenas o último resultado de cada test_name."""
@@ -131,8 +131,8 @@ class LabResultTest(TestCase):
         response = self.client.get(
             self.list_url + f'?profile_id={self.profile.id}&latest=true'
         )
-        self.assertEqual(len(response.data), 2)  # 1 de cada test_name
-        glicemia = next(r for r in response.data if r['test_name'] == 'Glicemia')
+        self.assertEqual(response.data['count'], 2)  # 1 de cada test_name
+        glicemia = next(r for r in response.data['results'] if r['test_name'] == 'Glicemia')
         self.assertEqual(glicemia['result_value'], '95.0000')
 
     def test_list_unauthorized(self):

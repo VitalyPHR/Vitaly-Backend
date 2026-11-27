@@ -142,23 +142,6 @@ dmypy.json
 # ----------------------------------------------------------------------------
 # Pastas de upload local (se não usar S3)
 uploads/
-/docs/*
-!/docs/AI_MODULE_GUIDE.md
-!/docs/AI_IMPROVEMENT_PLAN.md
-
-# Configuração dos skills versionada no repositório
-!/docs/agents/
-/docs/agents/*
-!/docs/agents/issue-tracker.md
-!/docs/agents/domain.md
-!/docs/agents/project-review.md
-
-# Documentação de arquitetura e configuração de IA
-!/docs/AI_SETUP.md
-!/docs/adr/
-!/docs/adr/*.md
-
-# Artefatos locais de sessao e exportacao do repositorio
 /cookies.txt
 /repomix-output.xml
 tmp/
@@ -291,3 +274,8 @@ pnpm-lock.yaml
 postgresql.log
 redis.log
 celery_*.log
+
+# Dados
+# Artefatos locais de sessao e exportacao do repositorio
+/cookies.txt
+/repomix-output.xml

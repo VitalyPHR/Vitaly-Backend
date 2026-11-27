@@ -1,346 +1,222 @@
-import datetime
 import hashlib
 import logging
 
+from allauth.socialaccount.adapter import get_adapter
+from allauth.socialaccount.models import SocialAccount, SocialApp, SocialToken
+from allauth.socialaccount.providers.oauth2.client import OAuth2Error
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ObjectDoesNotExist, MultipleObjectsReturned
+from django.core.exceptions import MultipleObjectsReturned, ValidationError
+from django.db import DatabaseError, IntegrityError, transaction
 from django.utils.crypto import get_random_string
+from drf_spectacular.utils import OpenApiResponse, extend_schema
+from requests import RequestException
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from allauth.socialaccount.adapter import get_adapter
-from allauth.socialaccount.models import SocialToken
-from allauth.socialaccount.providers.google.views import GoogleOAuth2Adapter
-
-from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
-
 from apps.sharing.models import AuditAction
-from apps.users.models import ConsentRecord, ConsentType, UserDevice
+from apps.users.models import UserDevice
+from apps.users.selectors.user_selectors import get_account_profile
+from apps.users.session_cookies import set_session_cookies
+from apps.users.social_adapter import (
+    GoogleUnavailable,
+    VitalyGoogleOAuth2Adapter,
+    validate_google_access_token,
+)
 from common.services import log_audit_action
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
 
-# ============================================================
-# Mapeamento provider -> adapter do allauth
-# Adicione aqui novos providers conforme forem habilitados
-# ============================================================
-ADAPTER_MAP = {
-    'google': GoogleOAuth2Adapter,
-    
-}
-""" facebook: FacebookOAuth2Adapter,
-    apple: AppleOAuth2Adapter, Depois adicionar isso quando for fazendo """
+
+def social_error(code, detail, http_status):
+    return Response({'code': code, 'detail': detail}, status=http_status)
+
 
 class CustomSocialLoginView(APIView):
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     @extend_schema(
-        summary="Login social via OAuth2 (Google, Facebook, etc.)",
-        description="""
-        Realiza autenticação usando tokens OAuth2 de provedores externos.
-        
-        **Como obter o token:**
-        - Google: Use o OAuth Playground ou SDK do frontend para obter o access_token.
-        - Facebook: Use o SDK do Facebook para obter o access_token.
-        
-        **Observações:**
-        - O endpoint aceita tanto `access_token` quanto `id_token` (Google).
-        - Se o usuário não existir, será criado automaticamente.
-        - Consentiementos LGPD e perfil serão criados para novos usuários.
-        - Os tokens JWT serão retornados como cookies HttpOnly.
-        """,
+        summary='Login com Google',
         request={
             'application/json': {
                 'type': 'object',
+                'required': ['provider'],
+                'anyOf': [{'required': ['id_token']}, {'required': ['access_token']}],
                 'properties': {
-                    'provider': {
-                        'type': 'string',
-                        'enum': ['google', 'facebook'],
-                        'example': 'google',
-                        'description': 'Provedor OAuth2 (google, facebook, etc.)'
-                    },
-                    'access_token': {
-                        'type': 'string',
-                        'example': 'ya29.a0Ad...',
-                        'description': 'Access Token obtido do provedor (obrigatório)'
-                    },
-                    'id_token': {
-                        'type': 'string',
-                        'nullable': True,
-                        'example': 'eyJhbGciOiJSUzI1NiIs...',
-                        'description': 'ID Token (opcional, usado principalmente pelo Google)'
-                    },
+                    'provider': {'type': 'string', 'enum': ['google']},
+                    'access_token': {'type': 'string'},
+                    'id_token': {'type': 'string'},
                 },
-                'required': ['provider', 'access_token']
-            }
+            },
         },
         responses={
             200: OpenApiResponse(
-                description='Login social bem-sucedido. Os tokens JWT são retornados como cookies HttpOnly.',
+                description='Sessão iniciada. Os tokens são retornados em cookies HttpOnly.',
                 response={
                     'type': 'object',
                     'properties': {
                         'user': {
                             'type': 'object',
                             'properties': {
-                                'id': {'type': 'string', 'format': 'uuid', 'example': '550e8400-e29b-41d4-a716-446655440000'},
-                                'email': {'type': 'string', 'example': 'usuario@gmail.com'},
-                                'role': {'type': 'string', 'example': 'USUARIO_PRINCIPAL'},
-                            }
-                        }
-                    }
-                }
+                                'id': {'type': 'string', 'format': 'uuid'},
+                                'email': {'type': 'string', 'format': 'email'},
+                                'role': {'type': 'string'},
+                            },
+                        },
+                        'profile_setup_required': {'type': 'boolean'},
+                    },
+                },
             ),
-            400: OpenApiResponse(
-                description='Erro na autenticação social (token inválido, provider não suportado, etc.)',
-                response={
-                    'type': 'object',
-                    'properties': {
-                        'detail': {'type': 'string', 'example': 'Provider google não suportado ou não configurado.'}
-                    }
-                }
-            ),
+            400: OpenApiResponse(description='Parâmetros inválidos ou credencial rejeitada.'),
+            403: OpenApiResponse(description='Conta indisponível para login.'),
+            409: OpenApiResponse(description='Conflito com uma conta existente.'),
+            500: OpenApiResponse(description='Falha ao iniciar a sessão.'),
+            503: OpenApiResponse(description='Login com Google indisponível.'),
         },
-        examples=[
-            OpenApiExample(
-                'Exemplo de requisição Google',
-                value={
-                    'provider': 'google',
-                    'access_token': 'ya29.a0Ad...'
-                },
-                request_only=True,
-            ),
-            OpenApiExample(
-                'Exemplo de requisição Google com id_token',
-                value={
-                    'provider': 'google',
-                    'access_token': 'ya29.a0Ad...',
-                    'id_token': 'eyJhbGciOiJSUzI1NiIs...'
-                },
-                request_only=True,
-            ),
-        ]
     )
     def post(self, request, *args, **kwargs):
         provider = request.data.get('provider')
         access_token = request.data.get('access_token')
-        id_token = request.data.get('id_token')  # opcional (Google costuma enviar)
+        id_token = request.data.get('id_token')
 
         if not provider or not (access_token or id_token):
-            return Response(
-                {'detail': 'Provider e token são obrigatórios'},
-                status=status.HTTP_400_BAD_REQUEST
+            return social_error(
+                'social_request_invalid', 'Provider e token são obrigatórios.', status.HTTP_400_BAD_REQUEST,
+            )
+        if provider != 'google':
+            return social_error(
+                'social_provider_unsupported', 'Provedor não suportado.', status.HTTP_400_BAD_REQUEST,
+            )
+        if not isinstance(id_token or access_token, str) or (access_token and not isinstance(access_token, str)):
+            return social_error(
+                'social_request_invalid', 'A credencial de login é inválida.', status.HTTP_400_BAD_REQUEST,
             )
 
-        adapter_class = ADAPTER_MAP.get(provider)
-        if not adapter_class:
-            return Response(
-                {'detail': f'Provider {provider} não suportado ou não configurado.'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
+        account_adapter = get_adapter(request)
         try:
-            # ============================================================
-            # 1. Instancia o adapter e obtém o SocialApp configurado
-            # ============================================================
-            adapter = adapter_class(request)
-
-            try:
-                # allauth resolves both environment settings and site-bound apps.
-                social_app = get_adapter(request).get_app(request, provider=provider)
-            except (ObjectDoesNotExist, MultipleObjectsReturned):
-                return Response(
-                    {'detail': f'Provider {provider} nao configurado ou configuracao duplicada.'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            if not social_app.client_id or not social_app.secret:
-                return Response(
-                    {'detail': f'Credenciais do provider {provider} incompletas.'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-
-            # ============================================================
-            # 2. Monta o token e completa o login via adapter
-            #    (é o adapter que valida o token junto ao provider e
-            #    recupera os dados de perfil do usuário)
-            # ============================================================
-            social_token = SocialToken(app=social_app, token=access_token or '', token_secret='')
-
-            # Para Google, se vier id_token, o adapter valida via JWKS;
-            # caso contrário, ele busca o userinfo usando o access_token.
-            extra_response_data = {'id_token': id_token} if id_token else {}
-
-            try:
-                social_login = adapter.complete_login(
-                    request, social_app, social_token, response=extra_response_data
-                )
-            except Exception:
-                logger.warning("Falha ao validar token com o provider %s", provider)
-                return Response(
-                    {'detail': 'Falha na autenticação social (Token inválido ou expirado)'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-
-            social_login.token = social_token
-            social_login.state = {}
-
-            # ============================================================
-            # 3. Completa o login (cria/recupera usuário)
-            # ============================================================
-            social_login.lookup()
-            authenticated_user = social_login.user
-            # A valid provider token does not reactivate a disabled local account.
-            if not authenticated_user.is_active or authenticated_user.deleted_at is not None:
-                return Response(
-                    {'detail': 'Conta indisponivel para autenticacao.'},
-                    status=status.HTTP_403_FORBIDDEN
-                )
-            if social_login.account.pk is None:
-                social_login.save(request, connect=authenticated_user.pk is not None)
-
-            # ============================================================
-            # 4. Gera fingerprint
-            # ============================================================
-            raw_fingerprint = get_random_string(64)
-            fingerprint_hash = hashlib.sha256(raw_fingerprint.encode()).hexdigest()
-
-            # ============================================================
-            # 5. Cria ou atualiza dispositivo
-            # ============================================================
-            device, created = UserDevice.objects.get_or_create(
-                user=authenticated_user,
-                device_id=raw_fingerprint,
-                defaults={
-                    'fingerprint_hash': fingerprint_hash,
-                    'user_agent': request.META.get('HTTP_USER_AGENT', ''),
-                    'ip_address': request.META.get('REMOTE_ADDR'),
-                    'is_active': True
-                }
+            app = account_adapter.get_app(request, provider='google')
+        except (SocialApp.DoesNotExist, MultipleObjectsReturned):
+            logger.warning('Configuração do login com Google ausente ou ambígua')
+            return social_error(
+                'social_configuration', 'O login com Google está indisponível.', status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-            if not created:
-                device.fingerprint_hash = fingerprint_hash
-                device.user_agent = request.META.get('HTTP_USER_AGENT', '')
-                device.ip_address = request.META.get('REMOTE_ADDR')
-                device.save()
 
-            # ============================================================
-            # 6. Gera tokens JWT
-            # ============================================================
-            refresh = RefreshToken.for_user(authenticated_user)
-            refresh['fingerprint_hash'] = fingerprint_hash
-            access_token_jwt = refresh.access_token
-            access_token_jwt['fingerprint_hash'] = fingerprint_hash
+        if not app.client_id or not app.secret:
+            logger.warning('Credenciais do login com Google incompletas')
+            return social_error(
+                'social_configuration', 'O login com Google está indisponível.', status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
 
-            # ============================================================
-            # 7. Cria consentimentos (se novo usuário)
-            # ============================================================
-            if not ConsentRecord.objects.filter(user=authenticated_user).exists():
-                ConsentRecord.objects.create(
-                    user=authenticated_user,
-                    consent_type=ConsentType.TERMOS_DE_USO,
-                    terms_version='1.0',
-                    ip_address=request.META.get('REMOTE_ADDR')
+        token = SocialToken(app=app, token=access_token or '')
+        try:
+            login = VitalyGoogleOAuth2Adapter(request).complete_login(
+                request, app, token, response={'id_token': id_token},
+            )
+            if not id_token:
+                validate_google_access_token(account_adapter, access_token, app.client_id, login.account.uid)
+        except (RequestException, GoogleUnavailable):
+            logger.warning('Google indisponível durante a verificação da credencial')
+            return social_error(
+                'social_unavailable', 'O Google está temporariamente indisponível. Tente novamente.',
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        except (OAuth2Error, ValidationError, KeyError):
+            return social_error(
+                'social_token_invalid', 'Token inválido ou expirado. Tente entrar com Google novamente.',
+                status.HTTP_400_BAD_REQUEST,
+            )
+
+        login.token = token
+        login.state = {}
+        try:
+            return self.start_session(request, login, uses_id_token=bool(id_token))
+        except DatabaseError as error:
+            diagnostics = getattr(error.__cause__, 'diag', None)
+            if isinstance(error, IntegrityError) and getattr(diagnostics, 'constraint_name', None) == 'unique_email_active':
+                return social_error(
+                    'social_account_conflict',
+                    'Já existe uma conta com este e-mail. Entre pelo seu método de login habitual.',
+                    status.HTTP_409_CONFLICT,
                 )
-                ConsentRecord.objects.create(
-                    user=authenticated_user,
-                    consent_type=ConsentType.DADOS_SENSIVEIS_SAUDE,
-                    terms_version='1.0',
-                    ip_address=request.META.get('REMOTE_ADDR')
-                )
+            logger.error('Erro no banco ao iniciar sessão com Google (%s)', type(error).__name__)
+            return social_error(
+                'social_login_failed', 'Não foi possível iniciar a sessão. Tente novamente.',
+                status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
-            # ============================================================
-            # 8. Cria perfil (se não existir)
-            # ============================================================
-            from apps.users.models import GenderBiologic, Profile, ProfileTypes
-            if not Profile.objects.filter(owner_user=authenticated_user).exists():
-                extra_data = social_login.account.extra_data
-                first_name = extra_data.get('given_name', '') or extra_data.get('first_name', '')
-                last_name = extra_data.get('family_name', '') or extra_data.get('last_name', '')
-                full_name = f"{first_name} {last_name}".strip() or authenticated_user.email.split('@')[0]
-                gender_choice = {
-                    'male': GenderBiologic.MASCULINO,
-                    'female': GenderBiologic.FEMININO,
-                }.get(extra_data.get('gender'))
-                birth_date = None
-                try:
-                    birth_date = datetime.date.fromisoformat(extra_data.get('birthday', ''))
-                except (ValueError, TypeError):
-                    pass
+    @transaction.atomic
+    def start_session(self, request, login, *, uses_id_token):
+        login.lookup()
+        current_provider = login.account.provider
+        if current_provider in ('google', 'Google') and login.account.pk is None and not login.is_existing:
+            # The previous Google app used this capitalized provider ID.
+            login.account.provider = 'Google' if current_provider == 'google' else 'google'
+            login.lookup()
+            if login.account.pk is None:
+                login.account.provider = current_provider
 
-                # Google often omits these fields; collect them during onboarding.
-                if gender_choice is not None and birth_date is not None:
-                    Profile.objects.create(
-                        owner_user=authenticated_user,
-                        linked_user=None,
-                        profile_type=ProfileTypes.TITULAR,
-                        full_name=full_name,
-                        cpf=None,
-                        gender_biologic=gender_choice,
-                        date_of_birth=birth_date,
-                        view_mode_preference='PADRAO',
+        if login.account.pk is None:
+            claims = login.account.extra_data
+            email = claims.get('email') or ''
+            verified_claim = 'email_verified' if uses_id_token else 'verified_email'
+            if claims.get(verified_claim) is True and email.lower().endswith('@gmail.com'):
+                users = list(User.objects.select_for_update().filter(email__iexact=email)[:2])
+                if len(users) > 1:
+                    return social_error(
+                        'social_account_conflict',
+                        'Não foi possível vincular este e-mail. Entre pelo método habitual.',
+                        status.HTTP_409_CONFLICT,
                     )
+                if users:
+                    login.user = users[0]
+                    accounts = SocialAccount.objects.filter(user=login.user, provider__in=('google', 'Google'))
+                    existing = accounts.filter(uid=login.account.uid).first()
+                    if existing:
+                        login.account = existing
+                    elif accounts.exists():
+                        return social_error(
+                            'social_account_conflict', 'Esta conta já tem um login Google vinculado.',
+                            status.HTTP_409_CONFLICT,
+                        )
 
-            # ============================================================
-            # 9. Log de acesso
-            # ============================================================
-            log_audit_action(
-                acting_user=authenticated_user,
-                action=AuditAction.LOGIN,
-                resource_type='AUTH',
-                resource_id=authenticated_user.id,
-                request=request
+        user = login.user
+        if not user.is_active or user.deleted_at is not None:
+            return social_error(
+                'social_account_unavailable', 'Esta conta não está disponível para login.',
+                status.HTTP_403_FORBIDDEN,
             )
+        if login.account.pk is None:
+            login.save(request, connect=login.is_existing)
 
-            # ============================================================
-            # 10. Resposta com cookies
-            # ============================================================
-            response = Response(
-                {
-                    'user': {
-                        'id': str(authenticated_user.id),
-                        'email': authenticated_user.email,
-                        'role': getattr(authenticated_user, 'role', None),
-                        'profile_setup_required': not Profile.objects.filter(owner_user=authenticated_user).exists(),
-                    }
-                },
-                status=status.HTTP_200_OK
-            )
+        fingerprint = get_random_string(64)
+        fingerprint_hash = hashlib.sha256(fingerprint.encode()).hexdigest()
+        UserDevice.objects.create(
+            user=user,
+            device_id=fingerprint,
+            fingerprint_hash=fingerprint_hash,
+            user_agent=request.META.get('HTTP_USER_AGENT', ''),
+            ip_address=request.META.get('REMOTE_ADDR'),
+            is_active=True,
+        )
+        refresh = RefreshToken.for_user(user)
+        refresh['fingerprint_hash'] = fingerprint_hash
+        access = refresh.access_token
+        profile = get_account_profile(user)
 
-            secure = self.request.is_secure()
-            response.set_cookie(
-                'vitaly_access',
-                str(access_token_jwt),
-                httponly=True,
-                secure=secure,
-                samesite='Strict',
-                path='/api'
-            )
-            response.set_cookie(
-                'vitaly_refresh',
-                str(refresh),
-                httponly=True,
-                secure=secure,
-                samesite='Strict',
-                path='/api'
-            )
-            response.set_cookie(
-                'vitaly_fingerprint',
-                raw_fingerprint,
-                httponly=True,
-                secure=secure,
-                samesite='Strict',
-                path='/'
-            )
+        log_audit_action(
+            acting_user=user, profile=profile, action=AuditAction.LOGIN,
+            resource_type='AUTH', resource_id=user.id, request=request,
+        )
 
-            return response
-
-        except Exception:
-            logger.error("Erro no login social")
-            return Response(
-                {'detail': 'Erro interno na autenticação social.'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+        response = Response({
+            'user': {'id': str(user.id), 'email': user.email, 'role': user.role},
+            'profile_setup_required': profile is None,
+        })
+        set_session_cookies(
+            response, request, access_token=str(access), refresh_token=str(refresh), fingerprint=fingerprint,
+        )
+        return response

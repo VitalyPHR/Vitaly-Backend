@@ -1,4 +1,6 @@
 import uuid
+import re
+import unicodedata
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
@@ -17,6 +19,13 @@ from .internal_client import generate, AiUnavailable, AiRateLimited
 class ChatUnavailable(APIException):
     status_code = 503
     default_detail = 'Serviço de IA temporariamente indisponível.'
+
+
+def _asks_for_profile_diagnoses(message):
+    text = ''.join(char for char in unicodedata.normalize('NFKD', message.casefold())
+                   if not unicodedata.combining(char))
+    return (bool(re.search(r'\b(diagnostico|diagnosticos|doenca|doencas|condicoes cronicas)\b', text))
+            and bool(re.search(r'\b(meu|minha|meus|minhas|perfil|prontuario|historico|consta|constam|registrado|registrados)\b', text)))
 
 
 def require_consent(user, profile, lock=False):
@@ -42,10 +51,20 @@ def send_message(user, profile, data):
         if len(history) >= 200:
             raise ValidationError('Inicie uma nova conversa; limite do histórico atingido.')
         request_id = str(uuid.uuid4())
-        messages = [{'role': item['role'], 'content': item['content']} for item in history[-20:]]
+        # Mensagens de pesquisas antigas não entram no contexto do chat de perfil.
+        relevant_history = [item for item in history if item.get('mode') != 'web']
+        messages = [{'role': item['role'], 'content': item['content']} for item in relevant_history[-20:]]
         messages.append({'role': 'user', 'content': data['message']})
-        result = generate({'request_id': request_id, 'scope': str(profile.pk),
-                           'messages': messages, 'context': build_context(profile)})
+        if _asks_for_profile_diagnoses(data['message']):
+            result = {'request_id': request_id,
+                      'answer': ('Não tenho acesso a diagnósticos clínicos do seu perfil neste chat. '
+                                 'Recebo apenas alergias e tratamentos ativos cadastrados no Vitaly. '
+                                 'Não posso inferir diagnósticos a partir deles.'),
+                      'provider': 'vitaly', 'model': 'profile-scope',
+                      'simulated': False, 'cached': False}
+        else:
+            result = generate({'request_id': request_id, 'scope': str(profile.pk),
+                               'messages': messages, 'context': build_context(profile)})
         # Só persistir o par completo; falhas do provider não deixam mensagens órfãs.
         with transaction.atomic():
             require_consent(user, profile, lock=True)

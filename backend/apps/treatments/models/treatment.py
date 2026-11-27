@@ -5,7 +5,7 @@ from django.conf import settings
 from common.models import SoftDeleteModel
 from django.utils import timezone
 from datetime import datetime, timedelta
-
+from datetime import time as datetime_time
 
 
 class StatusTreatments(models.TextChoices):
@@ -80,11 +80,18 @@ class Treatment(SoftDeleteModel):
             # Converte os horários (strings "HH:MM") para objetos time
             time_list = []
             for t in self.specific_times:
-                try:
-                    time_list.append(datetime.strptime(t, "%H:%M").time())
-                except ValueError:
-                    # Se o formato for inválido, tenta "HH:MM:SS"
-                    time_list.append(datetime.strptime(t, "%H:%M:%S").time())
+                if isinstance(t, datetime_time):
+                    # Já é um datetime.time (vindo do ArrayField do PostgreSQL)
+                    time_list.append(t)
+                elif isinstance(t, str):
+                    # String "HH:MM" ou "HH:MM:SS" (vinda de payloads manuais)
+                    for fmt in ("%H:%M", "%H:%M:%S"):
+                        try:
+                            time_list.append(datetime.strptime(t, fmt).time())
+                            break
+                        except ValueError:
+                            continue
+                # Ignora silenciosamente tipos inesperados
 
             current_day = start.date()
             while current_day <= end.date():

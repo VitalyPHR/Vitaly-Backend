@@ -28,6 +28,10 @@ urlpatterns = [
 
     # medicaments
     path('api/medications/', include('apps.treatments.routes.medications.urls')),
+    path('api/allergies/', include('apps.records.routes.allergies')),
+    
+    # interações
+    path('api/interactions/', include('apps.treatments.routes.interactions.urls')),
     
     # vacinas
     path('api/vaccinations/', include('apps.records.routes.vaccination.urls')),
@@ -40,9 +44,14 @@ urlpatterns = [
     
     # Acesso Público (sem login) - caminho fora do /api/auth/
     path('api/public/emergency/<str:token>/', PublicEmergencyProfileView.as_view(), name='public-emergency-profile'),
-    
+    path('api/public/', include('apps.sharing.public_urls')),
+
     # resultados de exames
     path('api/lab-results/', include('apps.records.routes.lab_result.urls')),
+
+    # compartilhamento
+    path('api/shared-links/', include('apps.sharing.urls')),
+    path('api/audit-logs/', include('apps.sharing.audit_urls')),   # ← ESSENCIAL
     
     
     

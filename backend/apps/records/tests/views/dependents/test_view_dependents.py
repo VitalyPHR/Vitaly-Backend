@@ -83,7 +83,7 @@ class DependentViewsTest(TestCase):
 
         response = self.client.get(self.dependents_url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(response.data['count'], 2)
 
     def test_list_dependents_excludes_titular(self):
         """Testa se a listagem de dependentes não inclui perfis TITULAR."""
@@ -98,9 +98,9 @@ class DependentViewsTest(TestCase):
         )
 
         response = self.client.get(self.dependents_url)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data['count'], 1)
         # O perfil TITULAR não está na lista
-        for item in response.data:
+        for item in response.data['results']:
             self.assertNotEqual(item["profile_type"], ProfileTypes.TITULAR)
 
     def test_update_dependent_success(self):

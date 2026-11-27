@@ -14,6 +14,26 @@ CSRF_TRUSTED_ORIGINS = [host.strip() for host in os.getenv('CSRF_TRUSTED_ORIGINS
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', os.getenv('SECURE_PROXY_SSL_HEADER_VALUE', 'https'))
 
 
+# ── Fallback externo de interações (CRF-MG) ─────────────────
+CRF_MG_API_URL = os.getenv('CRF_MG_API_URL', '').rstrip('/')
+CRF_MG_API_KEY = os.getenv('CRF_MG_API_KEY', '')
+CRF_MG_TIMEOUT = int(os.getenv('CRF_MG_TIMEOUT', '5'))       # segundos
+CRF_MG_CACHE_TTL = int(os.getenv('CRF_MG_CACHE_TTL', str(60 * 60 * 24)))  # 24h
+
+# ── Twilio (WhatsApp + SMS) ──────────────────────────────
+TWILIO_ACCOUNT_SID = os.getenv('TWILIO_ACCOUNT_SID', '')
+TWILIO_AUTH_TOKEN = os.getenv('TWILIO_AUTH_TOKEN', '')
+
+# WhatsApp Sandbox (dev) — o número padrão do sandbox é +14155238886
+TWILIO_WHATSAPP_FROM = os.getenv('TWILIO_WHATSAPP_FROM', 'whatsapp:+14155238886')
+
+# SMS — número Twilio comprado (trial dá créditos iniciais)
+TWILIO_SMS_FROM = os.getenv('TWILIO_SMS_FROM', '')
+
+# ── Expo Push ─────────────────────────────────────────────
+EXPO_PUSH_ENABLED = os.getenv('EXPO_PUSH_ENABLED', 'False') == 'True'
+
+
 # Application definition
 
 INSTALLED_APPS = [
@@ -61,6 +81,10 @@ AWS_ACCESS_KEY_ID = os.getenv('MINIO_ACCESS_KEY', 'minioadmin')
 AWS_SECRET_ACCESS_KEY = os.getenv('MINIO_SECRET_KEY', 'minioadmin')
 AWS_STORAGE_BUCKET_NAME = os.getenv('MINIO_BUCKET_NAME', 'vitaly-docs')
 AWS_S3_ENDPOINT_URL = os.getenv('MINIO_ENDPOINT', 'http://minio:9000')
+AWS_S3_EXTERNAL_ENDPOINT_URL = os.getenv(
+    'MINIO_EXTERNAL_ENDPOINT',
+    'http://localhost:9000',
+)
 AWS_S3_REGION_NAME = os.getenv('AWS_REGION', 'us-east-1')
 AWS_DEFAULT_ACL = None               # Privado (herda a regra do bucket)
 AWS_QUERYSTRING_AUTH = True          # Gera URLs assinadas temporárias
@@ -70,7 +94,7 @@ AWS_S3_FILE_OVERWRITE = False        # Impede sobrescrever arquivos com o mesmo 
 
 STORAGES = {
     "default": {
-        "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+        "BACKEND": "core.storage.MinioPublicStorage",
     },
     "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
@@ -126,6 +150,8 @@ REST_FRAMEWORK = {
         'apps.users.permissions.FingerprintPermission',    # Valida fingerprint
     ],
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 20,
 }
 
 SPECTACULAR_SETTINGS = {
@@ -181,6 +207,12 @@ CELERY_BEAT_SCHEDULE = {
 EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
 
 
+# ── Compartilhamento de links ────────────────────────────
+# URL base do frontend que renderiza a página pública.
+# O backend monta: f"{SHARING_BASE_URL}/shared/{token}"
+SHARING_BASE_URL = os.getenv('SHARING_BASE_URL', 'http://localhost:5173').rstrip('/')
+
+
 
 # Password validation
 # https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
@@ -212,6 +244,7 @@ REST_AUTH = {
     'JWT_SERIALIZER': 'apps.users.serializers.CustomTokenObtainPairSerializer',
     'USER_DETAILS_SERIALIZER': 'apps.users.serializers.UserDetailSerializer',
     'REGISTER_SERIALIZER': 'apps.users.serializers.CustomRegisterSerializer',
+    'PASSWORD_CHANGE_SERIALIZER': 'apps.users.serializers.CustomPasswordChangeSerializer',
     'JWT_AUTH_COOKIE': 'vitaly_access',          # Nome do cookie de Access Token
     'JWT_AUTH_REFRESH_COOKIE': 'vitaly_refresh', # Nome do cookie de Refresh Token
     'JWT_AUTH_HTTPONLY': True,                   # Impede leitura via JS (Segurança)
@@ -219,10 +252,6 @@ REST_AUTH = {
     'JWT_AUTH_SECURE': not DEBUG,                # True em produção (HTTPS), False localmente
     'SESSION_LOGIN': False,                      # Desativa login por sessão comum do Django
     'TOKEN_MODEL': None,
-}
-
-REST_AUTH_SERIALIZERS = {
-    'PASSWORD_CHANGE_SERIALIZER': 'apps.users.serializers.CustomPasswordChangeSerializer',
 }
 
 JWT_AUTH_COOKIE_PATH = '/api'
@@ -237,14 +266,11 @@ SIMPLE_JWT = {
 # social account settings
 
 SOCIALACCOUNT_ADAPTER = 'apps.users.social_adapter.VitalySocialAccountAdapter'
+google_client_id = os.getenv('GOOGLE_CLIENT_ID', '')
+google_client_secret = os.getenv('GOOGLE_CLIENT_SECRET', '')
 
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
-        'APP': {
-            'client_id': os.getenv('GOOGLE_CLIENT_ID', ''),
-            'secret': os.getenv('GOOGLE_CLIENT_SECRET', ''),
-            'key': '',
-        },
         'SCOPE': [
             'profile',
             'email',
@@ -284,6 +310,12 @@ ACCOUNT_USERNAME_REQUIRED = False
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 
 # Como você está usando API + JWT, não queremos verificar email via template padrão do Django
+if google_client_id and google_client_secret:
+    SOCIALACCOUNT_PROVIDERS['google']['APP'] = {
+        'client_id': google_client_id,
+        'secret': google_client_secret,
+    }
+
 SOCIALACCOUNT_EMAIL_VERIFICATION = 'none' 
 ACCOUNT_EMAIL_VERIFICATION = 'none'
 
@@ -293,7 +325,7 @@ ACCOUNT_EMAIL_VERIFICATION = 'none'
 
 LANGUAGE_CODE = 'pt-br'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/Sao_Paulo'
 
 USE_I18N = True
 

@@ -22,12 +22,18 @@ class EmergencyProfile(SoftDeleteModel):
     blood_type = models.CharField(max_length=20, choices=BloodTypes.choices, null=True, blank=True)
     weight_kg = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     is_organ_donor = models.BooleanField(default=False)
-    allergies_list = models.TextField(null=True, blank=True)
     continuous_medications = models.TextField(null=True, blank=True)
     surgical_history = models.TextField(null=True, blank=True)
     additional_notes = models.TextField(null=True, blank=True)
     chronic_conditions_list = models.TextField(null=True, blank=True)
     last_updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def allergies_list(self):
+        from apps.records.selectors.allergy_selectors import get_profile_allergies
+
+        allergies = get_profile_allergies(self.profile).select_related('allergen')
+        return ', '.join(allergy.display_name for allergy in allergies) or None
 
     class Meta:
         db_table = 'emergency_profiles'

@@ -8,6 +8,11 @@ SECTIONS = {'allergies': allergies.build, 'medications': medications.build}
 def build_context(profile):
     # Não enviar nome, CPF, e-mail ou datas identificadoras.
     context = {name: builder(profile) for name, builder in SECTIONS.items()}
+    # Um registro adicional permite detectar omissões sem contar todos os dados.
+    for name in SECTIONS:
+        if len(context[name]) > 30:
+            context[name] = context[name][:30]
+            context['truncated'] = True
     # Limitar o contexto completo e informar quando houve omissão de dados.
     while len(json.dumps(context)) > 15000:
         populated = [name for name in SECTIONS if context[name]]

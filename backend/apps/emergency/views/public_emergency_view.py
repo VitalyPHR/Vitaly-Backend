@@ -4,12 +4,15 @@ from django.core.cache import cache
 from django.http import HttpResponse
 from django.utils.http import http_date, parse_http_date_safe
 from django.utils import timezone
+from django.conf import settings
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from apps.emergency.models import EmergencyProfile
 from apps.emergency.serializers import EmergencyProfilePublicSerializer
 from apps.emergency.cache import key_public_profile, EMERGENCY_PUBLIC_TTL
+from apps.sharing.models import AuditAction
+from common.services import log_audit_action
 
 
 def _compute_etag(emergency_profile) -> str:
@@ -35,6 +38,7 @@ class PublicEmergencyProfileView(APIView):
         cached = cache.get(cache_key)
 
         # 1. Cache miss → buscar no banco
+        emergency_profile = None
         if cached is None:
             try:
                 emergency_profile = EmergencyProfile.objects.select_related(
@@ -67,7 +71,7 @@ class PublicEmergencyProfileView(APIView):
         # 3. Verifica Last-Modified (If-Modified-Since)
         last_modified_iso = data.get('_last_modified')
         client_modified = request.headers.get('If-Modified-Since')
-        if last_modified_iso and client_modified:
+        if not client_etag and last_modified_iso and client_modified:
             try:
                 last_modified_ts = timezone.datetime.fromisoformat(last_modified_iso).timestamp()
                 client_ts = parse_http_date_safe(client_modified)
@@ -89,6 +93,19 @@ class PublicEmergencyProfileView(APIView):
             response['Last-Modified'] = http_date(
                 timezone.datetime.fromisoformat(last_modified_iso).timestamp()
             )
-        # Cache-Control: cliente pode cachear por 5min, CDN por 15min
-        response['Cache-Control'] = 'public, max-age=300, s-maxage=900, must-revalidate'
+        response['Cache-Control'] = 'private, no-cache, must-revalidate'
+
+        if emergency_profile is None:
+            emergency_profile = get_object_or_404(
+                EmergencyProfile.objects.select_related('profile'), public_token=token,
+            )
+
+        log_audit_action(
+            acting_user=None,
+            profile=emergency_profile.profile,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='EMERGENCY_PROFILE_PUBLIC',
+            resource_id=emergency_profile.id,
+            request=request
+        )
         return response

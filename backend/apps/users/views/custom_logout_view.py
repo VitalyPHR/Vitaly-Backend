@@ -1,46 +1,55 @@
+import logging
+
 from rest_framework import status
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from dj_rest_auth.views import LogoutView
+from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
-from apps.sharing.models import AccessAuditLog, AuditAction
+
+from apps.sharing.models import AuditAction
+from apps.users.session_cookies import clear_session_cookies
 from common.services import log_audit_action
-import logging
+from apps.users.models import Profile
 
 logger = logging.getLogger(__name__)
 
+
 class CustomLogoutView(LogoutView):
+    """
+    Logout sempre limpa os cookies, **mesmo** quando:
+      - O usuário não está autenticado (cookie expirado/inválido)
+      - O refresh token já foi blacklistado
+    Isso garante que o frontend consiga sair de um estado inconsistente.
+    """
+    permission_classes = [AllowAny]
+
     def post(self, request, *args, **kwargs):
-        # O logout padrão do dj-rest-auth usa o refresh token enviado via cookie ou body
-        # Como estamos usando cookie HttpOnly, devemos obtê-lo do request.COOKIES
-        current_user = request.user
-        user_authenticated = current_user.is_authenticated
-        
-        
         refresh_token = request.COOKIES.get('vitaly_refresh')
-        
         if refresh_token:
             try:
-                # Invalida o refresh token
-                token = RefreshToken(refresh_token)
-                token.blacklist()
-            except Exception as e:
-                logger.error(f"Erro ao invalidar refresh token: {e}")
+                RefreshToken(refresh_token).blacklist()
+            except TokenError:
+                logger.debug("[Logout] refresh token já inválido")
 
-        # Remover cookies
-        response = Response({'detail': 'Logout realizado com sucesso'}, status=status.HTTP_200_OK)
-        response.delete_cookie('vitaly_access', path='/api')
-        response.delete_cookie('vitaly_refresh', path='/api')
-        response.delete_cookie('vitaly_fingerprint', path='/')
-
-        # Log de logout
-        if user_authenticated:
+        # 2. Log de auditoria (só se deu pra identificar o usuário)
+        if request.user and request.user.is_authenticated:
             log_audit_action(
-                acting_user=current_user,
+                acting_user=request.user,
+                profile=Profile.objects.filter(owner_user=request.user).first(),
                 action=AuditAction.LOGOUT,
                 resource_type='AUTH',
                 resource_id=request.user.id,
-                request=request
+                request=request,
             )
-            
-            print(f"Logout realizado para o usuário: {current_user.email}")
+
+        # 3. Resposta
+        response = Response(
+            {'detail': 'Logout realizado com sucesso'},
+            status=status.HTTP_200_OK,
+        )
+
+        clear_session_cookies(response, request)
+        response.delete_cookie('csrftoken', samesite='Lax')
+        response.delete_cookie('sessionid', samesite='Lax')
         return response

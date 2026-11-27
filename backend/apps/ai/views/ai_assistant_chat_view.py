@@ -13,7 +13,8 @@ from apps.ai.serializers.ai_assistant_chat_serializer import (
     ChatResponseSerializer, ChatHistoryResponseSerializer,
 )
 from apps.ai.services.ai_assistant_chat_service import send_message, require_consent
-from apps.sharing.models import AccessAuditLog
+from apps.sharing.models import AccessAuditLog, AuditAction
+from common.services import log_audit_action
 from django.shortcuts import get_object_or_404
 
 
@@ -57,9 +58,14 @@ class ConsentView(APIView):
                     'terms_version': data['terms_version'], 'granted_at': timezone.now(), 'revoked_at': None})
             else:
                 AiConsent.objects.filter(user=request.user, profile=profile).update(revoked_at=timezone.now())
-            AccessAuditLog.objects.create(acting_user=request.user, profile=profile, action='EDICAO',
-                                          resource_type='ai_consent_granted' if data['granted'] else 'ai_consent_revoked',
-                                          resource_id=profile.pk)
+            
+            log_audit_action(
+                acting_user=request.user,
+                profile=profile,
+                action=AuditAction.EDICAO,
+                resource_type='ai_consent_granted' if data['granted'] else 'ai_consent_revoked',
+                resource_id=profile.pk,
+            )
         return Response({'granted': data['granted'], 'terms_version': settings.AI_CONSENT_VERSION})
 
 
@@ -101,6 +107,12 @@ class ChatHistoryView(APIView):
         profile = accessible_profile(request.user, profile_id)
         require_consent(request.user, profile)
         chat = get_object_or_404(AiAssistantChat, pk=chat_id, profile=profile)
-        AccessAuditLog.objects.create(acting_user=request.user, profile=profile, action='VISUALIZACAO',
-                                      resource_type='ai_chat', resource_id=chat.pk)
+        log_audit_action(
+            acting_user=request.user,
+            profile=profile,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='ai_chat',
+            resource_id=chat.pk,
+            request=request
+        )
         return Response({'chat_id': str(chat.pk), 'messages': chat.chat_history})

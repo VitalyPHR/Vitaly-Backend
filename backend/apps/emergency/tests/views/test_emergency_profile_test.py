@@ -40,6 +40,7 @@ class EmergencyProfileTest(TestCase):
         response = self.client.patch(self.url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['blood_type'], 'O+')
+        self.assertIsNone(response.data['allergies_list'])
 
     def test_create_contact(self):
         """Testa criação de contato de emergência."""
@@ -65,7 +66,7 @@ class EmergencyProfileTest(TestCase):
         url = reverse('emergency-contact-list-create', kwargs={'profile_id': str(self.profile.id)})
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data['count'], 1)
 
     def test_unauthorized_access(self):
         """Testa que outro usuário não acessa perfil crítico de outro."""

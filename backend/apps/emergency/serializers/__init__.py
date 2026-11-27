@@ -15,6 +15,10 @@ from .sos_notification_serializer import (
     SosNotificationSerializer
 )
 
+from .expo_push_token_serializer import (
+    ExpoPushTokenSerializer
+)
+
 
 __all__ = [
     'EmergencyContactSerializer',
@@ -25,4 +29,5 @@ __all__ = [
     'SosNotificationSerializer',
     'SosTriggerSerializer',
     'SosResolveSerializer',
+    'ExpoPushTokenSerializer',
 ]

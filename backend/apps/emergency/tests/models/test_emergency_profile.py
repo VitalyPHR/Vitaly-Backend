@@ -17,7 +17,6 @@ class EmergencyProfileModelTest(BaseEmergencyTestCase):
             blood_type=BloodTypes.OP,
             weight_kg=Decimal("82.50"),
             is_organ_donor=True,
-            allergies_list="Dipirona, Penicilina",
             continuous_medications="Insulina NPH",
             chronic_conditions_list="Diabetes Tipo 1"
         )

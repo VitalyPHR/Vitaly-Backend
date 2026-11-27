@@ -6,12 +6,20 @@ from django.conf import settings
 class AuditAction(models.TextChoices):
     VISUALIZACAO = 'VISUALIZACAO', 'Visualização'
     CRIACAO = 'CRIACAO', 'Criação'
+    ACEITO = 'ACEITO', 'Aceito'
     EDICAO = 'EDICAO', 'Edição'
     EXCLUSAO = 'EXCLUSAO', 'Exclusão'
+    REMOCAO = 'REMOCAO', 'Remoção'
     COMPARTILHAMENTO = 'COMPARTILHAMENTO', 'Compartilhamento'
+    VINCULAR_USUARIO = 'VINCULAR_USUARIO', 'Vincular Usuário'
     LOGIN = 'LOGIN', 'Login'          # Adicione se quiser
     LOGOUT = 'LOGOUT', 'Logout'       # Adicione se quiser
+    PASSWORD_RESET = 'PASSWORD_RESET', 'Password Reset'
+    PASSWORD_RESET_CONFIRM = 'PASSWORD_RESET_CONFIRM', 'Password Reset Confirm'
+    PASSWORD_CHANGE = 'PASSWORD_CHANGE', 'Password Change'
     REGISTRO = 'REGISTRO', 'Registro'
+    CONFIRM_DOSE = 'CONFIRM_DOSE', 'Confirmação de Dose'
+    CONSULTA_INTERACAO_EXTERNA = 'CONSULTA_INTERACAO_EXTERNA', 'Consulta de Interação Externa'
 
 class AccessAuditLog(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

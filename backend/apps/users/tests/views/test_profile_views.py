@@ -10,6 +10,50 @@ from django.utils import timezone
 User = get_user_model()
 
 
+class MissingProfileSetupTests(TestCase):
+    def test_profile_creation_rejects_invalid_or_duplicate_cpf(self):
+        user = User.objects.create_user(email='cpf-setup@example.com', password='synthetic-password')
+        client = APIClient()
+        client.force_authenticate(user=user)
+        payload = {
+            'profile_type': ProfileTypes.TITULAR,
+            'full_name': 'Pessoa Ficticia',
+            'gender_biologic': GenderBiologic.FEMININO,
+            'date_of_birth': '1995-04-12',
+            'cpf': '11111111111',
+        }
+        response = client.post(reverse('profile-create'), payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Profile.objects.filter(owner_user=user).exists())
+        payload['cpf'] = '12345678909'
+        response = client.post(reverse('profile-create'), payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        other = User.objects.create_user(email='cpf-other@example.com', password='synthetic-password')
+        client.force_authenticate(user=other)
+        response = client.post(reverse('profile-create'), payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('cpf', response.data)
+
+    def test_authenticated_account_can_complete_missing_profile(self):
+        user = User.objects.create_user(email='setup@example.com', password='synthetic-password')
+        client = APIClient()
+        client.force_authenticate(user=user)
+        self.assertIsNone(client.get(reverse('rest_user_details')).data['profile'])
+        self.assertEqual(client.get(reverse('profile-me')).status_code, status.HTTP_404_NOT_FOUND)
+
+        response = client.post(reverse('profile-create'), {
+            'profile_type': ProfileTypes.TITULAR,
+            'full_name': 'Pessoa Ficticia',
+            'gender_biologic': GenderBiologic.FEMININO,
+            'date_of_birth': '1995-04-12',
+        }, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        profile = Profile.objects.get(owner_user=user, profile_type=ProfileTypes.TITULAR)
+        self.assertEqual(client.get(reverse('profile-me')).status_code, status.HTTP_200_OK)
+        self.assertEqual(str(client.get(reverse('rest_user_details')).data['profile']['id']), str(profile.pk))
+
+
 class ProfileViewsTest(TestCase):
     def setUp(self):
         self.client = APIClient()
@@ -232,7 +276,7 @@ class ProfileViewsTest(TestCase):
         data = {
             "profile_type": ProfileTypes.TITULAR,
             "full_name": "Novo Titular",
-            "cpf": "12345678901",
+            "cpf": "12345678909",
             "gender_biologic": "M",
             "date_of_birth": "1990-01-01"
         }
@@ -246,7 +290,7 @@ class ProfileViewsTest(TestCase):
         data = {
             "profile_type": ProfileTypes.TITULAR,
             "full_name": "Outro",
-            "cpf": "98765432100",
+            "cpf": "12345678909",
             "gender_biologic": "M", 
             "date_of_birth": "1990-01-01"
         }

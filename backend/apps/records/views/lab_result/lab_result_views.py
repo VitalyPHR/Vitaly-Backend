@@ -5,6 +5,8 @@ from apps.users.models import Profile
 from apps.records.models import LabResult
 from apps.records.serializers.lab_result_serializer import LabResultSerializer
 from apps.records.permissions import HasProfileAccess
+from apps.sharing.models import AuditAction
+from common.services import log_audit_action
 
 
 class LabResultListCreateView(generics.ListCreateAPIView):
@@ -21,6 +23,23 @@ class LabResultListCreateView(generics.ListCreateAPIView):
     """
     serializer_class = LabResultSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, *args, **kwargs):
+        response = super().get(request, *args, **kwargs)
+        # Log de visualização da listagem
+        profile_id = self.request.query_params.get('profile_id')
+        profile = None
+        if profile_id:
+            profile = get_object_or_404(Profile, id=profile_id)
+        log_audit_action(
+            acting_user=self.request.user,
+            profile=profile,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='LAB_RESULT_LIST',
+            resource_id=None,
+            request=self.request
+        )
+        return response
 
     def get_queryset(self):
         profile_id = self.request.query_params.get('profile_id')
@@ -64,6 +83,15 @@ class LabResultListCreateView(generics.ListCreateAPIView):
         if not HasProfileAccess().has_object_permission(self.request, self, profile):
             raise PermissionDenied("Você não tem permissão para criar resultados neste perfil.")
 
+        log_audit_action(
+            acting_user=self.request.user,
+            profile=profile,
+            action=AuditAction.CRIACAO,
+            resource_type='LAB_RESULT',
+            resource_id=None,  # Será preenchido após a criação
+            request=self.request
+        )
+
         serializer.save(profile=profile)
 
 
@@ -80,4 +108,13 @@ class LabResultDetailView(generics.RetrieveUpdateDestroyAPIView):
         obj = super().get_object()
         if not HasProfileAccess().has_object_permission(self.request, self, obj.profile):
             raise PermissionDenied("Você não tem permissão para acessar este resultado.")
+        
+        log_audit_action(
+            acting_user=self.request.user,
+            profile=obj.profile,
+            action=AuditAction.VISUALIZACAO,
+            resource_type='LAB_RESULT',
+            resource_id=obj.id,
+            request=self.request
+        )
         return obj

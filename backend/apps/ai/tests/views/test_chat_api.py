@@ -48,6 +48,55 @@ class ChatApiTests(BaseAiTestCase):
         self.assertEqual(self.client.post(self.url, {'message': 'Olá'}).status_code, 403)
         generate.assert_not_called()
 
+    @patch('apps.ai.services.ai_assistant_chat_service.generate')
+    def test_removed_web_mode_is_rejected(self, generate):
+        self.grant()
+        response = self.client.post(self.url, {
+            'message': 'O que é uma alergia?', 'mode': 'web',
+            'web_acknowledged': True,
+        }, format='json')
+        self.assertEqual(response.status_code, 400)
+        generate.assert_not_called()
+
+    @patch('apps.ai.services.ai_assistant_chat_service.generate')
+    @patch('apps.ai.services.ai_assistant_chat_service.Redis')
+    def test_profile_diagnosis_question_explains_scope_without_provider(self, redis, generate):
+        self.grant()
+        redis.from_url.return_value.lock.return_value.acquire.return_value = True
+        response = self.client.post(self.url, {
+            'message': 'Olá, quais são meus diagnósticos',
+        }, format='json')
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertIn('Não tenho acesso a diagnósticos clínicos', response.data['answer'])
+        self.assertIn('alergias e tratamentos ativos', response.data['answer'])
+        generate.assert_not_called()
+
+    @patch('apps.ai.services.ai_assistant_chat_service.generate')
+    @patch('apps.ai.services.ai_assistant_chat_service.Redis')
+    def test_profile_chat_excludes_legacy_web_exchange(self, redis, generate):
+        self.grant()
+        redis.from_url.return_value.lock.return_value.acquire.return_value = True
+        generate.return_value = {
+            'request_id': 'request-ficticio', 'answer': 'Resposta fictícia.',
+            'provider': 'openai', 'model': 'openai/gpt-oss-20b',
+            'simulated': False, 'cached': False,
+        }
+        chat = AiAssistantChat.objects.create(profile=self.profile, chat_history=[
+            {'role': 'user', 'content': 'Pergunta web anterior', 'mode': 'web'},
+            {'role': 'assistant', 'content': 'Resposta web anterior', 'mode': 'web'},
+        ])
+
+        profile = self.client.post(self.url, {
+            'message': 'Quais alergias constam no cadastro?',
+            'chat_id': str(chat.pk),
+        }, format='json')
+        self.assertEqual(profile.status_code, 200, profile.data)
+        payload = generate.call_args.args[0]
+        self.assertEqual(payload['messages'], [
+            {'role': 'user', 'content': 'Quais alergias constam no cadastro?'},
+        ])
+        self.assertEqual(payload['context'], {'allergies': [], 'medications': []})
+
     def test_explicit_consent_and_revocation(self):
         self.assertEqual(self.grant().status_code, 200)
         self.assertTrue(AiConsent.objects.filter(user=self.user, profile=self.profile, revoked_at=None).exists())

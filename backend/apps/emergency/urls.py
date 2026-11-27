@@ -16,6 +16,7 @@ from apps.emergency.views import (
     SosEventDetailView,
     SosEventResolveView,
     SosEventNotificationsReportView,
+    ExpoPushTokenRegisterView,
 )
 
 urlpatterns = [
@@ -35,4 +36,5 @@ urlpatterns = [
     path('sos/events/<uuid:id>/', SosEventDetailView.as_view(), name='sos-event-detail'),
     path('sos/events/<uuid:id>/resolve/', SosEventResolveView.as_view(), name='sos-event-resolve'),
     path('sos/events/<uuid:id>/notifications/', SosEventNotificationsReportView.as_view(), name='sos-event-notifications-report'),
+    path('emergency/push-tokens/', ExpoPushTokenRegisterView.as_view(), name='expo-push-token'),
 ]

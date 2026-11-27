@@ -16,10 +16,27 @@ async def generate(route, key, messages, system):
         )
         response.raise_for_status()
         data = response.json()
-        if data.get("promptFeedback", {}).get("blockReason"):
+        if not isinstance(data, dict):
+            raise ValueError("Resposta inválida")
+        feedback = data.get("promptFeedback", {})
+        if isinstance(feedback, dict) and feedback.get("blockReason"):
             raise ContentRejected()
+        if not isinstance(data.get("candidates"), list) or not data["candidates"]:
+            raise ValueError("Resposta inválida")
         candidate = data["candidates"][0]
+        if not isinstance(candidate, dict):
+            raise ValueError("Resposta inválida")
         if candidate.get("finishReason") in {"SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"}:
             raise ContentRejected()
-        parts = candidate["content"]["parts"]
-        return "".join(p.get("text", "") for p in parts if not p.get("thought"))
+        if not isinstance(feedback, dict):
+            raise ValueError("Resposta inválida")
+        content = candidate.get("content")
+        if not isinstance(content, dict) or not isinstance(content.get("parts"), list):
+            raise ValueError("Resposta inválida")
+        texts = []
+        for part in content["parts"]:
+            if not isinstance(part, dict) or not isinstance(part.get("text", ""), str):
+                raise ValueError("Resposta inválida")
+            if not part.get("thought"):
+                texts.append(part.get("text", ""))
+        return "".join(texts)
