@@ -1,0 +1,86 @@
+name: Vitaly release
+
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [frontend-main-updated]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vitaly-production
+  cancel-in-progress: false
+
+jobs:
+  backend-ci:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    if: github.ref == 'refs/heads/main' && vars.VITALY_PACKAGE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: VitalyPHR/Vitaly-Frontend
+          ref: main
+          token: ${{ secrets.VITALY_FRONTEND_READ_TOKEN }}
+          path: frontend
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.20.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Test and build frontend
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: /api
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITALY_GOOGLE_CLIENT_ID }}
+        run: |
+          test -n "$VITE_GOOGLE_CLIENT_ID"
+          npm ci
+          npm run lint
+          node --test tests/*.test.mjs
+          npm run build
+      - name: Package revisions
+        run: |
+          set -eu
+          mkdir release
+          git archive HEAD backend ia | tar -x -C release
+          mv frontend/dist release/dist
+          printf 'backend=%s\nfrontend=%s\n' "$(git rev-parse HEAD)" "$(git -C frontend rev-parse HEAD)" > release/versions
+          cp deploy/apply-release.sh release/apply-release.sh
+          tar -C release -czf vitaly-release.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vitaly-release
+          path: vitaly-release.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: [backend-ci, package]
+    if: github.ref == 'refs/heads/main' && vars.VITALY_DEPLOY_ENABLED == 'true'
+    runs-on: [self-hosted, linux, vitaly-production]
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vitaly-release
+          path: ${{ runner.temp }}/vitaly-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Apply release on EC2
+        env:
+          RELEASE_DIR: ${{ runner.temp }}/vitaly-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -eu
+          tar -xzf "$RELEASE_DIR/vitaly-release.tar.gz" -C "$RELEASE_DIR"
+          bash "$RELEASE_DIR/apply-release.sh" "$RELEASE_DIR"

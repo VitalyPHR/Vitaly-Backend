@@ -17,7 +17,10 @@ TEMP_MEDIA_ROOT = tempfile.mkdtemp()
 
 @override_settings(
     MEDIA_ROOT=TEMP_MEDIA_ROOT,
-    DEFAULT_FILE_STORAGE='django.core.files.storage.FileSystemStorage',  # evita MinIO nos testes
+    STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    },
 )
 class MedicalDocumentTest(TestCase):
     def setUp(self):
