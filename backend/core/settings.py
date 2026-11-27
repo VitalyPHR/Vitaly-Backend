@@ -347,3 +347,6 @@ AI_SERVICE_URL = os.getenv('AI_SERVICE_URL', 'http://ia:8001')
 AI_INTERNAL_TOKEN = os.getenv('AI_INTERNAL_TOKEN', '')
 AI_REDIS_URL = os.getenv('AI_REDIS_URL', 'redis://redis:6379/2')
 AI_CONSENT_VERSION = 'ai-dev-v1'
+
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
