@@ -1,5 +1,6 @@
 import io
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from apps.records.tests.base import BaseRecordsTestCase
 from apps.records.models import DocumentTypes, CaregiverLink, StatusCaregiver
 from apps.records.services.medical_document_service import upload_medical_document
@@ -18,6 +19,10 @@ class RecordServicesTestCase(BaseRecordsTestCase):
         self.assertEqual(link.status, StatusCaregiver.PENDENTE)
         self.assertEqual(link.caregiver_user, self.user_caregiver)
 
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
     def test_upload_medical_documents_with_same_content(self):
         file_content = b"Conteudo do exame de sangue em PDF ficticio"
         uploaded_file1 = SimpleUploadedFile("exame1.pdf", file_content, content_type="application/pdf")
