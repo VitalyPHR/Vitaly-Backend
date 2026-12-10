@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404
 from apps.ai.models import AiAssistantChat
 from apps.ai.models.ai_consent import AiConsent
 from apps.sharing.models import AccessAuditLog
+from apps.users.models import Profile, ProfileTypes
 from apps.ai.selectors.ai_assistant_chat_selector import accessible_profile
 from .context_builder import build_context
 from .internal_client import generate, AiUnavailable, AiRateLimited
@@ -21,11 +22,48 @@ class ChatUnavailable(APIException):
     default_detail = 'Serviço de IA temporariamente indisponível.'
 
 
-def _asks_for_profile_diagnoses(message):
-    text = ''.join(char for char in unicodedata.normalize('NFKD', message.casefold())
+def _normalize(message):
+    return ''.join(char for char in unicodedata.normalize('NFKD', message.casefold())
                    if not unicodedata.combining(char))
+
+
+def _asks_for_profile_diagnoses(text):
     return (bool(re.search(r'\b(diagnostico|diagnosticos|doenca|doencas|condicoes cronicas)\b', text))
             and bool(re.search(r'\b(meu|minha|meus|minhas|perfil|prontuario|historico|consta|constam|registrado|registrados)\b', text)))
+
+
+def _record_answer(user, profile, text):
+    if re.search(r'\b(como|posso|devo|deveria|recomenda|recomendadas?|atrasadas?|faltam?)\b', text):
+        return None
+    if re.search(r'\bdependentes?\b', text) and re.search(
+        r'\b(meus?|minhas?|quem|quais|liste|cadastrad[oa]s?|registrad[oa]s?)\b', text
+    ):
+        names = Profile.objects.filter(
+            owner_user=user,
+            profile_type__in=[ProfileTypes.DEPENDENTE_CRIANCA, ProfileTypes.DEPENDENTE_IDOSO],
+        ).order_by('full_name', 'pk').values_list('full_name', flat=True)[:21]
+        heading, empty = 'Dependentes cadastrados na sua conta:', 'Sua conta não tem dependentes cadastrados.'
+    elif re.search(r'\b(vacinas?|vacinacao|imunizacoes?)\b', text) and re.search(
+        r'\b(perfil|prontuario|carteira|minhas?|tomei|constam?|cadastrad[oa]s?|registrad[oa]s?)\b', text
+    ):
+        vaccines = profile.vaccination_records.order_by('-administered_at', 'pk').values_list(
+            'vaccine_name', 'dose_label', 'administered_at',
+        )[:21]
+        names = [f'{name} ({dose}, {date:%d/%m/%Y})' if dose else f'{name} ({date:%d/%m/%Y})'
+                 for name, dose, date in vaccines]
+        heading, empty = 'Vacinas registradas neste perfil:', 'Não há vacinas registradas neste perfil.'
+    else:
+        return None
+
+    names = list(names)
+    if not names:
+        return empty
+    # Escape Markdown supplied by users before rendering the local response.
+    items = ['- ' + re.sub(r'([\\`*_{}\[\]<>()#!|~])', r'\\\1', ' '.join(name.split()))
+             for name in names[:20]]
+    if len(names) > 20:
+        items.append('Consulte o prontuário para ver os demais registros.')
+    return '\n'.join([heading, '', *items])
 
 
 def require_consent(user, profile, lock=False):
@@ -51,11 +89,18 @@ def send_message(user, profile, data):
         if len(history) >= 200:
             raise ValidationError('Inicie uma nova conversa; limite do histórico atingido.')
         request_id = str(uuid.uuid4())
+        text = _normalize(data['message'])
+        answer = _record_answer(user, profile, text)
+        if answer is not None:
+            # This history is shared by profile. Keep account-scoped results in the requesting session.
+            return {'chat_id': str(chat.pk) if chat else None, 'request_id': request_id,
+                    'answer': answer, 'provider': 'vitaly', 'model': 'profile-records',
+                    'simulated': False, 'cached': False}
         # Mensagens de pesquisas antigas não entram no contexto do chat de perfil.
         relevant_history = [item for item in history if item.get('mode') != 'web']
         messages = [{'role': item['role'], 'content': item['content']} for item in relevant_history[-20:]]
         messages.append({'role': 'user', 'content': data['message']})
-        if _asks_for_profile_diagnoses(data['message']):
+        if _asks_for_profile_diagnoses(text):
             result = {'request_id': request_id,
                       'answer': ('Não tenho acesso a diagnósticos clínicos do seu perfil neste chat. '
                                  'Recebo apenas alergias e tratamentos ativos cadastrados no Vitaly. '

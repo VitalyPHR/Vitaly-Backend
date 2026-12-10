@@ -1,4 +1,5 @@
 import hashlib
+from datetime import date
 from rest_framework_simplejwt.tokens import AccessToken
 from unittest.mock import patch
 from django.test import override_settings
@@ -9,7 +10,8 @@ from apps.ai.models import AiAssistantChat
 from apps.ai.models.ai_consent import AiConsent
 from apps.sharing.models import AccessAuditLog
 from apps.ai.services.internal_client import AiUnavailable
-from apps.users.models import User
+from apps.records.models import VaccinationRecord
+from apps.users.models import Profile, ProfileTypes, User
 
 
 @override_settings(AI_INTERNAL_TOKEN='x' * 48)
@@ -42,6 +44,37 @@ class ChatApiTests(BaseAiTestCase):
         self.client.credentials()
         self.client.cookies.clear()
         self.assertIn(self.client.post(self.url, {'message': 'Olá'}).status_code, [401, 403])
+
+    @patch('apps.ai.services.ai_assistant_chat_service.generate')
+    @patch('apps.ai.services.ai_assistant_chat_service.Redis')
+    def test_record_questions_use_account_and_active_profile(self, redis, generate):
+        redis.from_url.return_value.lock.return_value.acquire.return_value = True
+        self.assertEqual(self.grant().status_code, 200)
+        other = User.objects.create_user(email='other@example.com')
+        for owner, name in [(self.user, 'Lia Demo'), (other, 'Outro Dependente')]:
+            dependent = Profile.objects.create(
+                owner_user=owner, full_name=name, profile_type=ProfileTypes.DEPENDENTE_CRIANCA,
+                gender_biologic=self.profile.gender_biologic, date_of_birth=date(2015, 1, 1),
+            )
+            VaccinationRecord.objects.create(
+                profile=dependent, vaccine_name='Vacina de outro perfil', administered_at=date(2025, 1, 2),
+            )
+        VaccinationRecord.objects.create(
+            profile=self.profile, vaccine_name='Influenza', dose_label='Dose anual', administered_at=date(2025, 4, 8),
+        )
+        for message, expected, excluded in [
+            ('Quem são meus dependentes?', 'Lia Demo', 'Outro Dependente'),
+            ('Quais vacinas estão registradas neste perfil?', 'Dose anual, 08/04/2025',
+             'Vacina de outro perfil'),
+        ]:
+            with self.subTest(message=message):
+                response = self.client.post(self.url, {'message': message}, format='json')
+                self.assertEqual(response.status_code, 200, response.data)
+                self.assertIn(expected, response.data['answer'])
+                self.assertNotIn(excluded, response.data['answer'])
+                self.assertEqual(response.data['provider'], 'vitaly')
+        generate.assert_not_called()
+        self.assertFalse(AiAssistantChat.objects.exists())
 
     @patch('apps.ai.services.ai_assistant_chat_service.generate')
     def test_no_implicit_consent(self, generate):

@@ -17,7 +17,7 @@ class ConsentInputSerializer(serializers.Serializer):
 
 
 class ChatResponseSerializer(serializers.Serializer):
-    chat_id = serializers.UUIDField()
+    chat_id = serializers.UUIDField(allow_null=True)
     request_id = serializers.UUIDField()
     answer = serializers.CharField()
     provider = serializers.CharField()
